@@ -32,7 +32,7 @@ export interface ProductRow {
 }
 
 export const DEFAULT_WEBHOOK_URL =
-  "https://script.google.com/macros/s/AKfycbylZJ_rWg74QRAE5dm1Ugyx_hsxZbOHv0QjV7zVaIewstdZmNmmPs5P--nQjMPBhvee/exec"
+  "https://script.google.com/macros/s/AKfycbxhGwBPHIKyyGv3mw97wtOMaCbTJLBRFsA0F39PCxAtf2imEKVmEQQJNbcHf49kzW2g/exec"
 
 const cfg = () => ({
   // The shop's deployed Apps Script web app. Not a secret (anyone can open it);
