@@ -72,3 +72,15 @@ test("settings are sanitised: bad values clamped, unknown materials dropped, at 
   expect(c.contact.lineUrl).toBe(D.contact.lineUrl)
   expect(c.payment.promptpayId).toBe("0812345678")
 })
+
+test("orders shorter than the minimum print time get more pieces", async () => {
+  const { quantitiesForMinimum } = await import("../../lib/quotePricing")
+  expect(quantitiesForMinimum([{ printMin: 20, quantity: 1 }], 60)).toEqual([3])       // 20 min × 3 = 1 h
+  expect(quantitiesForMinimum([{ printMin: 25, quantity: 1 }], 60)).toEqual([3])       // 75 min
+  expect(quantitiesForMinimum([{ printMin: 90, quantity: 1 }], 60)).toEqual([1])       // already long enough
+  expect(quantitiesForMinimum([{ printMin: 20, quantity: 2 }], 60)).toEqual([3])       // 40 → +1
+  // several files: add copies of the longest one
+  expect(quantitiesForMinimum([{ printMin: 10, quantity: 1 }, { printMin: 15, quantity: 1 }], 60)).toEqual([1, 4]) // 10 + 60
+  expect(quantitiesForMinimum([{ printMin: 0, quantity: 1 }], 60)).toEqual([1])
+  expect(quantitiesForMinimum([{ printMin: 20, quantity: 1 }], 0)).toEqual([1])        // switched off
+})

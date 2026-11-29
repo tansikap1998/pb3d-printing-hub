@@ -474,3 +474,24 @@ test("new pages fit a phone screen (no sideways scrolling)", async ({ page, requ
     expect(overflow, url).toBeLessThanOrEqual(1)
   }
 })
+
+test("orders shorter than 1 hour of printing get more pieces automatically", async ({ page }) => {
+  const { quantitiesForMinimum } = await import("../../lib/quotePricing")
+  const small = price({ volumeCm3: 8, dimensions: { x: 20, y: 20, z: 20 } })
+  const [qty] = quantitiesForMinimum([{ printMin: small.printTimeSec / 60, quantity: 1 }], 60)
+  expect(qty).toBeGreaterThan(1)
+
+  await page.goto("/upload")
+  await page.locator('input[type="file"]').setInputFiles(SMALL)
+  await expect(page.getByTestId("min-hours-notice")).toContainText(`เป็น ${qty} ชิ้น`)
+  const fileRow = page.locator("div.rounded-xl", { has: page.getByText("small20.stl", { exact: true }) }).last()
+  await expect(fileRow.getByText(String(qty), { exact: true })).toBeVisible()
+  // can't go below the minimum
+  await fileRow.getByRole("button").filter({ has: page.locator("svg.lucide-minus") }).click()
+  await expect(fileRow.getByText(String(qty), { exact: true })).toBeVisible()
+  // a long job is left alone
+  await page.goto("/upload")
+  await page.locator('input[type="file"]').setInputFiles(CUBE)
+  await expect(page.getByText("60×60×60 mm · 216.0 cm³")).toBeVisible()
+  await expect(page.getByTestId("min-hours-notice")).toHaveCount(0)
+})

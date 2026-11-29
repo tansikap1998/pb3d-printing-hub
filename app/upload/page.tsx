@@ -17,7 +17,7 @@ import { useOrderStore } from '@/lib/store'
 import ShopeeOrderHint from '@/components/ShopeeOrderHint'
 import { formatTimeFull, fitsInBuildVolume, BUILD_MAX, calculate } from '@/lib/priceCalculator'
 import { DEFAULT_QUOTE_CONFIG, type QuoteConfig } from '@/lib/quoteConfig'
-import { computeQuote, thaiDate, type Quote } from '@/lib/quotePricing'
+import { computeQuote, thaiDate, quantitiesForMinimum, type Quote } from '@/lib/quotePricing'
 import type { Shipping, Material, InfillLevel, LayerHeight } from '@/lib/priceCalculator'
 import {
   UploadCloud, X, FileText, Plus, Minus, ChevronRight, ChevronLeft,
@@ -250,22 +250,25 @@ export default function WizardPage() {
 
   // Dimension / scale state
   const [customDims, setCustomDims] = useState<CustomDims>({ x: 0, y: 0, z: 0 })
+  const [dimsOwner, setDimsOwner] = useState<string | null>(null) // which file the size inputs belong to
   const [lockRatio,  setLockRatio]  = useState(true)
 
   // Reset customDims when primary model changes
   const primary = models.find(m => m.id === selectedModelId) ?? models[0]
   useEffect(() => {
     if (primary?.originalDimensions && primary.originalDimensions.x > 0) {
-      setCustomDims({ ...primary.originalDimensions })
+      setCustomDims({ ...primary.originalDimensions }); setDimsOwner(primary.id)
     }
   // re-run when id changes OR when dims arrive (async after parse)
   }, [primary?.id, primary?.originalDimensions?.x])  // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Scale factors (non-uniform allowed) ────────────────────────────────────
   const orig = primary?.originalDimensions ?? { x: 1, y: 1, z: 1 }
-  const sx = orig.x > 0 ? customDims.x / orig.x : 1
-  const sy = orig.y > 0 ? customDims.y / orig.y : 1
-  const sz = orig.z > 0 ? customDims.z / orig.z : 1
+  // until the size inputs are filled in (one render after a file loads) the scale is 1, not 0
+  const dimsReady = dimsOwner === primary?.id
+  const sx = dimsReady && orig.x > 0 && customDims.x > 0 ? customDims.x / orig.x : 1
+  const sy = dimsReady && orig.y > 0 && customDims.y > 0 ? customDims.y / orig.y : 1
+  const sz = dimsReady && orig.z > 0 && customDims.z > 0 ? customDims.z / orig.z : 1
   const meshScale: [number, number, number] = [sx, sy, sz]
   const modelColor = colorHex(primary ? colorsOf(primary)[0] : colorId)
 
@@ -306,7 +309,7 @@ export default function WizardPage() {
       })
       const quote: Quote = computeQuote({ material, parts: quoteParts, sanding, painting, rush, shipping }, cfg)
       return {
-        quote,
+        quote, parts: quoteParts,
         weightG: quote.totalWeightG, totalWeightG: quote.totalWeightG,
         printTimeSec: quote.totalPrintMin * 60, printTimeMin: quote.totalPrintMin,
         materialCost: quote.printPrice, machineCost: 0,
@@ -316,6 +319,19 @@ export default function WizardPage() {
       }
     } catch { return null }
   })()
+
+  // Minimum job length (e.g. 1 hour): short orders get more pieces automatically
+  const [minNotice, setMinNotice] = useState('')
+  const partsSig = estimate ? estimate.parts.map(p => `${p.printMin.toFixed(3)}x${p.quantity}`).join('|') : ''
+  useEffect(() => {
+    if (!estimate || !(cfg.minPrintHours > 0) || estimate.parts.some(p => !(p.printMin > 0))) return
+    const next = quantitiesForMinimum(estimate.parts, cfg.minPrintHours * 60)
+    const changed = next.findIndex((q, i) => q !== estimate.parts[i].quantity)
+    if (changed < 0) return
+    setModels(prev => prev.map((m, i) => (next[i] !== undefined ? { ...m, quantity: next[i] } : m)))
+    setMinNotice(`งานขั้นต่ำ ${cfg.minPrintHours} ชม. ระบบเพิ่ม ${estimate.parts[changed].name} เป็น ${next[changed]} ชิ้นให้แล้ว`)
+  }, [partsSig, cfg.minPrintHours]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setMinNotice('') }, [models.length])
 
   const canProceed = step === 1
     ? models.length > 0 && !models.some(m => m.uploading || m.error) && !isOversize && !otherOversize && !!estimate
@@ -1197,6 +1213,12 @@ export default function WizardPage() {
 
                 {estimate && cfg.payment.shopeeEnabled && (
                   <ShopeeOrderHint compact price={estimate.subtotal} unitPrice={cfg.payment.shopeeUnitPrice} url={cfg.payment.shopeeUrl} />
+                )}
+
+                {minNotice && (
+                  <p className="text-xs rounded-lg px-3 py-2" style={{ background: T.accentDim, color: T.text }} data-testid="min-hours-notice">
+                    {minNotice}
+                  </p>
                 )}
 
                 {/* Next button */}

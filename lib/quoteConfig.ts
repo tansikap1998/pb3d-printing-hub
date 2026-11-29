@@ -39,6 +39,8 @@ export interface QuoteConfig {
   defaultInfill: number
   /** smallest order (print price) in ฿ */
   minOrder: number
+  /** shortest job in hours: below this the quantity is raised automatically (0 = off) */
+  minPrintHours: number
   addons: {
     sanding: FinishAddon
     painting: FinishAddon
@@ -89,6 +91,7 @@ export const DEFAULT_QUOTE_CONFIG: QuoteConfig = {
   infillOptions: [15, 30, 50, 100],
   defaultInfill: 15,
   minOrder: 59,
+  minPrintHours: 1,
   addons: {
     sanding: { enabled: true, label: "ขัดผิว", desc: "ขัดเส้นชั้นพิมพ์ให้เรียบขึ้น", pct: 30, minPerPiece: 50, extraDays: 1 },
     painting: { enabled: true, label: "ทำสี", desc: "พ่นหรือทาสีตามที่ตกลง (แจ้งรายละเอียดในหมายเหตุ)", pct: 60, minPerPiece: 100, extraDays: 2 },
@@ -158,6 +161,7 @@ export function sanitizeQuoteConfig(input: unknown): QuoteConfig {
   return {
     materials, colors, infillOptions, defaultInfill,
     minOrder: n(i.minOrder, D.minOrder, 0, 1e6),
+    minPrintHours: n(i.minPrintHours, D.minPrintHours, 0, 48),
     addons: {
       sanding: finish(obj(a.sanding), D.addons.sanding),
       painting: finish(obj(a.painting), D.addons.painting),

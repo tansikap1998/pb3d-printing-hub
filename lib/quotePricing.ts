@@ -135,6 +135,23 @@ export function computeQuote(req: QuoteRequest, cfg: QuoteConfig): Quote {
   }
 }
 
+/**
+ * Minimum job length: when the whole order prints for less than `minMinutes`, raise the
+ * quantity of the longest-printing file until it reaches the minimum (fewest extra pieces).
+ * Returns the new quantities (unchanged when already long enough).
+ */
+export function quantitiesForMinimum(parts: { printMin: number; quantity: number }[], minMinutes: number): number[] {
+  const qty = parts.map(p => Math.max(1, Math.round(p.quantity)))
+  if (!(minMinutes > 0) || !parts.length) return qty
+  const total = parts.reduce((s, p, i) => s + p.printMin * qty[i], 0)
+  if (total >= minMinutes - 1e-6) return qty
+  let best = -1
+  parts.forEach((p, i) => { if (p.printMin > 0 && (best < 0 || p.printMin > parts[best].printMin)) best = i })
+  if (best < 0) return qty
+  qty[best] += Math.ceil((minMinutes - total) / parts[best].printMin - 1e-9)
+  return qty
+}
+
 /** "ค่าพิมพ์ 450 + ขัดผิว 150 + ด่วน 300 = 900 บาท" */
 export function quoteSentence(q: Quote): string {
   const parts = q.items.map(i => `${i.label.replace(/\s*\(.*\)$/, "")} ${i.amount.toLocaleString()}`)

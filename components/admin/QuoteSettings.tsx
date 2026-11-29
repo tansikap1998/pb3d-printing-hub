@@ -102,8 +102,9 @@ export default function QuoteSettings() {
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <Field label="ขั้นต่ำต่อออเดอร์ (฿)"><Num value={cfg.minOrder} testId="qs-min-order" onChange={v => up(c => { c.minOrder = v; return c })} /></Field>
+          <Field label="งานขั้นต่ำ (ชม. พิมพ์)" hint="สั้นกว่านี้ระบบเพิ่มจำนวนชิ้นให้ · 0 = ปิด"><Num value={cfg.minPrintHours} testId="qs-min-hours" onChange={v => up(c => { c.minPrintHours = v; return c })} /></Field>
           <Field label="ค่าส่งพัสดุ (฿)"><Num value={cfg.shipping.postal} onChange={v => up(c => { c.shipping.postal = v; return c })} /></Field>
           <Field label="ตัวเลือก infill (%)" hint="คั่นด้วยจุลภาค"><input className={inputCls} value={infillText} data-testid="qs-infill" onChange={e => { setInfillText(e.target.value); setMsg(null) }} /></Field>
           <Field label="infill ตั้งต้น (%)"><Num value={cfg.defaultInfill} onChange={v => up(c => { c.defaultInfill = v; return c })} /></Field>
