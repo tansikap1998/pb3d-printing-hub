@@ -40,9 +40,12 @@ export function fakeServices(state: State, secret?: string) {
 
   const makeSheet = (name: string) => {
     const g = () => (state.sheets[name] ||= [])
+    // Google Sheets: a new tab has 26 columns; writing past the last column throws
+    const maxCols = () => Math.max(26, ((state as any).maxCols ||= {})[name] ?? 0, g().reduce((m, r) => Math.max(m, r.length), 0))
     const lastRow = () => g().length
     const lastCol = () => g().reduce((m, r) => Math.max(m, r.length), 0)
     const range = (r: number, c: number, nr = 1, nc = 1) => {
+      if (c + nc - 1 > maxCols()) throw new Error("Exception: The coordinates of the range are outside the dimensions of the sheet.")
       const api: any = {
         getValues: () => Array.from({ length: nr }, (_, i) =>
           Array.from({ length: nc }, (_, j) => g()[r - 1 + i]?.[c - 1 + j] ?? "")),
@@ -62,6 +65,8 @@ export function fakeServices(state: State, secret?: string) {
     }
     return {
       getLastRow: lastRow, getLastColumn: lastCol, getMaxRows: () => 1000, setFrozenRows() {},
+      getMaxColumns: maxCols,
+      insertColumnsAfter(_after: number, n: number) { ((state as any).maxCols ||= {})[name] = maxCols() + n },
       getRange: range,
       deleteRow(r: number) { g().splice(r - 1, 1) },
     }

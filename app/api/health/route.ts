@@ -24,8 +24,8 @@ export async function GET() {
   // Is the deployed Code.gs recent?
   let script: "latest" | "old: paste the new Code.gs and Deploy → New version" | "unknown" = "unknown"
   if (ping.ok) {
-    // catalog.save (newest action) without an id is refused before writing anything
-    try { await rpc("catalog.save", { product: {} }, { timeoutMs: 10000 }) }
+    // requests.create (newest action) without an id is refused before writing anything
+    try { await rpc("requests.create", { request: {} }, { timeoutMs: 10000 }) }
     catch (e) {
       const m = String((e as Error)?.message)
       if (/missing id/.test(m)) script = "latest"
