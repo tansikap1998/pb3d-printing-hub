@@ -492,6 +492,8 @@ function table_(name) {
     if (i === -1) { // missing column → add it on the right
       titles.push(c[1]);
       i = titles.length - 1;
+      // a new tab has 26 columns (A–Z): grow the sheet before writing past the edge
+      if (i + 1 > sheet.getMaxColumns()) sheet.insertColumnsAfter(sheet.getMaxColumns(), i + 1 - sheet.getMaxColumns());
       sheet.getRange(1, i + 1).setValue(c[1]).setFontWeight('bold');
     }
     col[c[0]] = i + 1;

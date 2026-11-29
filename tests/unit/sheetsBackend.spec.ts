@@ -285,3 +285,22 @@ test("new statuses are accepted and the status rule is refreshed once", () => {
   expect(s.call("orders.update", { id: "o1", patch: { status: "finishing" } }).order.status).toBe("finishing")
   expect(s.raw().props.STATUS_RULE_VERSION).toBe("2")
 })
+
+test("an existing 26-column Orders tab grows when new columns are added (Google Sheets limit)", () => {
+  const s = sheet()
+  // the live sheet before the update: 23 headers in a 26-column tab, one old order
+  const OLD = ["Order ID", "วันที่สั่ง", "สถานะ", "ชื่อลูกค้า", "เบอร์โทร", "อีเมล", "ที่อยู่", "ไฟล์", "เทคโนโลยี", "วัสดุ", "สี", "จำนวน",
+    "Infill (%)", "Layer (mm)", "หมายเหตุ", "ปริมาตร (cm³)", "น้ำหนัก (g)", "เวลาพิมพ์ (นาที)", "ราคาชิ้นงาน (บาท)", "ยอดรวม (บาท)",
+    "เลขพัสดุ", "สลิป (Drive file ID)", "อัปเดตล่าสุด"]
+  const old = OLD.map(() => ""); old[0] = "old-1"; old[2] = "pending"; old[3] = "เก่า"
+  writeFileSync(s.file, JSON.stringify({ sheets: { Orders: [OLD, old] }, props: {}, files: {} }))
+  const list = s.call("orders.list")
+  expect(list.ok).toBe(true)
+  expect(list.orders[0]).toMatchObject({ id: "old-1", status: "pending", customer_name: "เก่า" })
+  const header = s.raw().sheets.Orders[0]
+  expect(header.length).toBeGreaterThan(26)
+  expect(header).toContain("ราคาประมาณการ (บาท)")
+  expect(header).toContain("คำเตือนไฟล์")
+  // and new orders with the new status can be written
+  expect(s.call("orders.create", { order: { id: "n-1", status: "reviewing", created_at: "t", estimate_price: 300 } }).ok).toBe(true)
+})
