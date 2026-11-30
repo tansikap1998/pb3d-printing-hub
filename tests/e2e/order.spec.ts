@@ -538,3 +538,19 @@ test("the customer's file reaches the shop's Drive (in pieces), is linked on the
   expect(mail.attachments).toEqual([expect.stringMatching(/big7mb\.stl$/)])
   expect(mail.html).toContain("drive.google.com/file/d/")
 })
+
+test("after shipping, the customer confirms receipt on the status page", async ({ page, request }) => {
+  const id = await createOrder(request, { shippingMethod: "postal", customer: { name: "รับของ ทดสอบ", phone: "0812345678", address: "BKK", email: "c@example.com" } })
+  // too early: not shipped yet
+  expect((await request.post(`/api/orders/${id}/received`)).status()).toBe(409)
+  const { emulatorPost } = await import("../../lib/sheetsEmulator")
+  const { EMULATOR_FILE: EF, sentMail } = await import("../helpers")
+  emulatorPost(EF, "s", { secret: "s", action: "orders.update", id, patch: { status: "shipped", tracking_number: "TH0000TEST" } })
+  await page.goto(`/checkout/${id}`)
+  await expect(page.getByTestId("status-tracking")).toContainText("TH0000TEST")
+  page.once("dialog", d => d.accept())
+  await page.getByTestId("received-button").click()
+  await expect(page.getByTestId("received-done")).toBeVisible()
+  expect(sheetOrder(id)!["สถานะ"]).toBe("delivered")
+  expect(sentMail().some(m => m.to === "c@example.com" && /ได้รับงานแล้ว/.test(m.subject))).toBe(true)
+})
