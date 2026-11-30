@@ -198,6 +198,8 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await expect(place).toBeDisabled()
     await page.getByPlaceholder("John Doe").fill("ทดสอบ ระบบ")
     await page.getByPlaceholder("08x-xxx-xxxx").fill("0812345678")
+    await expect(page.getByText("อีเมล (รับแจ้งสถานะงานและเลขพัสดุ)")).toBeVisible()
+    await expect(page.getByTestId("email-hint")).toContainText("ไม่บังคับ")
     await expect(place).toBeDisabled() // postal: address still missing
     await page.getByPlaceholder(/บ้านเลขที่/).fill("99/1 ถนนทดสอบ กรุงเทพฯ 10110")
     await page.getByPlaceholder("บอกร้านเพิ่มเติมได้ที่นี่").fill("ฐานสีดำทั้งหมด")

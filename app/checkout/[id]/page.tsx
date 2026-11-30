@@ -141,6 +141,11 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
             <p className="text-sm text-foreground/45">คำสั่งซื้อ</p>
             <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl">#{no}</h1>
             <p className="text-sm text-foreground/45 mt-1">เก็บลิงก์หน้านี้ไว้ดูสถานะ หรือค้นหาจากเลขคำสั่งซื้อ + เบอร์โทรที่ <Link href="/track" className="underline">หน้าเช็กสถานะ</Link></p>
+            {order.customer_email_masked && (
+              <p className="text-sm text-foreground/45 mt-1" data-testid="email-spam-hint">
+                ร้านจะแจ้งสถานะทางอีเมล {order.customer_email_masked} · ไม่เห็นอีเมล? ลองดูในโฟลเดอร์สแปม แท็บโปรโมชัน หรือถังขยะ
+              </p>
+            )}
           </div>
           <div className="text-right" data-testid="order-status">
             <p className="text-xs text-foreground/45">สถานะ</p>
@@ -215,7 +220,7 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
             <p className="flex items-center gap-2 font-semibold text-lg"><Clock size={18} />ร้านกำลังตรวจไฟล์และยืนยันราคา</p>
             <p className="text-sm text-foreground/60">
               ราคาที่เห็นเป็นราคาประมาณการจากไฟล์ ร้านจะตรวจไฟล์แล้วยืนยันราคาจริงก่อน
-              {' '}เมื่อยืนยันแล้วจะแจ้งทางอีเมล (ถ้าให้อีเมลไว้) และหน้านี้จะเปิดให้ชำระเงิน
+              {' '}เมื่อยืนยันแล้วจะแจ้งทางอีเมล (ถ้าให้อีเมลไว้ ถ้าไม่เห็นให้ลองดูในสแปม) และหน้านี้จะเปิดให้ชำระเงิน
             </p>
             {cfg.contact.lineUrl && (
               <a href={cfg.contact.lineUrl} target="_blank" rel="noopener noreferrer"

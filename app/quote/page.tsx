@@ -383,8 +383,12 @@ export default function QuotePage() {
                   <InputField label="Phone" icon={Phone} type="tel" value={customer.phone}
                     onChange={v => setCustomer(p => ({ ...p, phone: v }))} placeholder="08x-xxx-xxxx" required />
                 </div>
-                <InputField label="Email" icon={Mail} type="email" value={customer.email}
+                <InputField label="อีเมล (รับแจ้งสถานะงานและเลขพัสดุ)" icon={Mail} type="email" value={customer.email}
                   onChange={v => setCustomer(p => ({ ...p, email: v }))} placeholder="john@example.com" />
+                <p className="text-xs text-foreground/45 -mt-2" data-testid="email-hint">
+                  ไม่บังคับ แต่แนะนำ: ร้านจะส่งอีเมลทุกครั้งที่สถานะเปลี่ยน ทั้งยืนยันราคา เริ่มพิมพ์ และเลขพัสดุ
+                  ถ้าไม่ใส่ เช็กสถานะได้ที่หน้า <a href="/track" className="underline">เช็กสถานะงาน</a> ด้วยเลขคำสั่งซื้อและเบอร์โทร
+                </p>
                 <TextareaField label={isPickup ? 'ที่อยู่ (ไม่บังคับ: เลือกรับที่ร้าน)' : 'ที่อยู่จัดส่ง'} icon={MapPin} value={customer.address}
                   onChange={v => setCustomer(p => ({ ...p, address: v }))}
                   placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์" required={!isPickup} />

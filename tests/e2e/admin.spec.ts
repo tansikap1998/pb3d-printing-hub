@@ -381,6 +381,10 @@ test.describe("Order review: shop confirms the price before payment", () => {
     expect((await submitSlipRaw(request, id)).status()).toBe(409)
     await page.goto(`/checkout/${id}`)
     await expect(page.getByTestId("awaiting-review")).toBeVisible()
+    // where updates go (masked) + spam hint
+    await expect(page.getByTestId("email-spam-hint")).toContainText("te•••@example.com")
+    await expect(page.getByTestId("email-spam-hint")).toContainText("สแปม")
+    await expect(page.locator("body")).not.toContainText("test@example.com")
     await expect(page.getByTestId("payment")).toHaveCount(0)
 
     await loginAsAdmin(page)
