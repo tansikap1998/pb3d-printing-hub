@@ -63,7 +63,7 @@ test("itemised quote, expected date and options are kept; junk is dropped", () =
   })
   expect(r.ok).toBe(true)
   if (!r.ok) return
-  expect(JSON.parse(String(r.row.price_items))).toEqual([{ label: "ค่าพิมพ์ PLA", detail: "100 g × 3 ฿", amount: 300 }])
+  expect(JSON.parse(String(r.row.price_items))).toEqual([{ key: "print", label: "ค่าพิมพ์ PLA", detail: "100 g × 3 ฿", amount: 300 }])
   expect(r.row).toMatchObject({ expected_date: "2026-12-01", rush: "TRUE", addons: "ขัดผิว", shipping_method: "postal" })
   const bad = validateNewOrder({ ...good, expectedDate: "tomorrow" })
   expect(bad.ok && bad.row.expected_date).toBeNull()
