@@ -19,6 +19,7 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
   const [loading, setLoading] = useState(true)
   const [method, setMethod] = useState<'promptpay' | 'shopee'>('promptpay')
   const [qr, setQr] = useState<string | null>(null)
+  const [qrDemo, setQrDemo] = useState(false)
   const [slipFile, setSlipFile] = useState<File | null>(null)
   const [slipPreview, setSlipPreview] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -58,8 +59,9 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
   const canPay = status === 'pending' || status === 'awaiting_verification'
 
   useEffect(() => {
-    if (!canPay || !cfg.payment.promptpayId) { setQr(null); return }
-    fetch(`/api/orders/${params.id}/promptpay`).then(r => r.ok ? r.json() : null).then(d => setQr(d?.svg ?? null)).catch(() => setQr(null))
+    if (!canPay) { setQr(null); return }
+    fetch(`/api/orders/${params.id}/promptpay`).then(r => r.ok ? r.json() : null)
+      .then(d => { setQr(d?.svg ?? null); setQrDemo(!!d?.demo) }).catch(() => setQr(null))
   }, [canPay, cfg.payment.promptpayId, params.id, order?.total_price])
 
   const copyToClipboard = (text: string, field: string) => {
@@ -248,8 +250,19 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
                   <p className="font-header text-4xl sm:text-5xl font-bold tracking-tighter break-all">{baht(amount)}</p>
                   {qr && (
                     <div className="flex flex-col items-center gap-2" data-testid="promptpay-qr">
-                      <div className="bg-white p-3 rounded-2xl w-60 h-60 [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: qr }} />
-                      <p className="text-xs text-foreground/50">สแกนด้วยแอปธนาคารได้เลย ยอดเงินใส่ไว้ให้แล้ว</p>
+                      <div className="relative">
+                        <div className="bg-white p-3 rounded-2xl w-60 h-60 [&>svg]:w-full [&>svg]:h-full" dangerouslySetInnerHTML={{ __html: qr }} />
+                        {qrDemo && (
+                          <span className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <span className="-rotate-12 border-4 border-red-500 text-red-500 bg-white/80 font-bold text-2xl px-3 py-1 rounded-lg">ตัวอย่าง</span>
+                          </span>
+                        )}
+                      </div>
+                      {qrDemo ? (
+                        <p className="text-xs text-red-400 text-center" data-testid="qr-demo-note">QR ตัวอย่าง ร้านยังไม่ได้ตั้ง PromptPay · กรุณาโอนเข้าบัญชีด้านล่างแล้วแนบสลิป</p>
+                      ) : (
+                        <p className="text-xs text-foreground/50">สแกนด้วยแอปธนาคารได้เลย ยอดเงินใส่ไว้ให้แล้ว</p>
+                      )}
                     </div>
                   )}
                   <div className="grid grid-cols-1 gap-4 font-medium">

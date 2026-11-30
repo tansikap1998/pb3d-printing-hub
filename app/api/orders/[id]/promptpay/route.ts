@@ -14,12 +14,17 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   try {
     const [{ cfg }, o] = await Promise.all([getQuoteConfig(), db.orders.get(params.id)])
     if (!o) return NextResponse.json({ error: "Not found" }, { status: 404 })
-    if (!cfg.payment.promptpayId) return NextResponse.json({ error: "ร้านยังไม่ได้ตั้งค่า PromptPay" }, { status: 404 })
     if (o.status !== "pending" && o.status !== "awaiting_verification")
       return NextResponse.json({ error: "คำสั่งซื้อนี้ยังไม่พร้อมชำระเงิน" }, { status: 409 })
     const amount = Number(o.total_price)
-    const svg = await QRCode.toString(generatePayload(cfg.payment.promptpayId, { amount }), { type: "svg", margin: 1, width: 240 })
-    return NextResponse.json({ svg, amount }, { headers: { "Cache-Control": "no-store" } })
+    // No PromptPay number yet: a clearly-marked demo QR so the page can be checked. It holds plain
+    // text, not a PromptPay payload, so banking apps refuse it and no money can go anywhere.
+    const demo = !cfg.payment.promptpayId
+    const payload = demo
+      ? `PB3D DEMO QR - NOT A PAYMENT CODE - ตัวอย่างเท่านั้น ยังชำระเงินไม่ได้ (฿${amount})`
+      : generatePayload(cfg.payment.promptpayId, { amount })
+    const svg = await QRCode.toString(payload, { type: "svg", margin: 1, width: 240, ...(demo ? { color: { dark: "#9ca3af" } } : {}) })
+    return NextResponse.json({ svg, amount, demo }, { headers: { "Cache-Control": "no-store" } })
   } catch (e) {
     return backendErrorResponse(e, "promptpay qr")
   }
