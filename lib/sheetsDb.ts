@@ -23,7 +23,7 @@ export interface Order {
   tracking_number: string; slip_file_id: string
   estimate_price: number | null; price_items: string; shop_note: string; expected_date: string
   rush: boolean; addons: string; shipping_method: string; payment_method: string; shopee_ref: string
-  file_warnings: string
+  file_warnings: string; model_files: string
 }
 
 export interface ProductRow {
@@ -142,8 +142,14 @@ export const db = {
     create: (request: Record<string, unknown>, photos: { base64: string; mimeType: string; ext: string }[]) =>
       rpc<{ request: Record<string, unknown> }>("requests.create", { request, photos }, { timeoutMs: 60000 }).then(r => r.request),
   },
+  files: {
+    chunk: (uploadId: string, index: number, base64: string) => rpc("files.chunk", { uploadId, index, base64 }, { timeoutMs: 60000 }),
+    finish: (uploadId: string, total: number, name: string) =>
+      rpc<{ fileId: string }>("files.finish", { uploadId, total, name }, { timeoutMs: 60000 }).then(r => r.fileId),
+  },
   mail: {
-    send: (m: { to: string; subject: string; html: string; replyTo?: string }) => rpc("mail.send", m, { timeoutMs: 20000 }),
+    send: (m: { to: string; subject: string; html: string; replyTo?: string; attachmentIds?: string[] }) =>
+      rpc<{ sent: boolean; attached?: string[] }>("mail.send", m, { timeoutMs: 45000 }),
   },
   consent: {
     add: (entry: { necessary: boolean; analytics: boolean; marketing: boolean; user_agent: string }) =>

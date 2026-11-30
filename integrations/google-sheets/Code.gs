@@ -56,6 +56,7 @@ var TABLES = {
       ['payment_method', 'วิธีชำระ'],
       ['shopee_ref', 'เลขคำสั่งซื้อ Shopee'],
       ['file_warnings', 'คำเตือนไฟล์'],
+      ['model_files', 'ไฟล์งาน (Google Drive)'],
     ],
     numbers: ['quantity', 'infill', 'layer_height', 'volume_cm3', 'weight_g', 'print_time_min', 'base_price', 'total_price', 'estimate_price'],
     booleans: ['rush'],
@@ -182,6 +183,8 @@ var TABLES = {
 var ORDER_STATUSES = ['reviewing', 'pending', 'awaiting_verification', 'confirmed', 'printing', 'finishing', 'shipped', 'delivered', 'cancelled'];
 var STATUS_RULE_VERSION = '2';
 var SLIP_FOLDER_NAME = 'PB3D Payment Slips';
+var MODEL_FOLDER_NAME = 'PB3D Customer Files';   // customers' 3D files (private)
+var MAX_FILE_PARTS = 14;                          // 14 × 3 MB ≈ 40 MB per file
 
 // ─── Entry points ────────────────────────────────────────────────────────────
 
@@ -226,6 +229,7 @@ function setup() {
     props.setProperty('WEBHOOK_SECRET', secret);
   }
   table_('orders'); table_('products'); table_('consent'); table_('requests');
+  modelFolder_();
   // asks Google for permission to send e-mail (order notifications) the first time setup runs
   Logger.log('E-mail quota left today: ' + MailApp.getRemainingDailyQuota());
   var admins = table_('admins');
@@ -449,14 +453,56 @@ var ACTIONS = {
     return { request: row };
   },
 
+  // ── customers' 3D files: sent in 3 MB pieces (the website can't take bigger requests),
+  //    each piece stored as base64 text, then joined into one private file ──
+  'files.chunk': function (b) {
+    var id = String(b.uploadId || '');
+    var i = Number(b.index);
+    if (!/^[0-9a-f-]{36}$/.test(id) || !(i >= 0 && i < MAX_FILE_PARTS) || Math.floor(i) !== i) return { ok: false, error: 'bad chunk' };
+    modelFolder_().createFile(Utilities.newBlob(String(b.base64 || ''), 'text/plain', id + '.part' + i));
+    return {};
+  },
+  'files.finish': function (b) {
+    var id = String(b.uploadId || '');
+    var total = Number(b.total);
+    if (!/^[0-9a-f-]{36}$/.test(id) || !(total >= 1 && total <= MAX_FILE_PARTS)) return { ok: false, error: 'bad upload' };
+    var folder = modelFolder_();
+    var parts = [];
+    for (var i = 0; i < total; i++) {
+      var it = folder.getFilesByName(id + '.part' + i);
+      if (!it.hasNext()) return { ok: false, error: 'missing part ' + i };
+      parts.push(it.next());
+    }
+    // pieces are cut on 3-byte boundaries, so their base64 text joins into one valid string
+    var b64 = parts.map(function (f) { return f.getBlob().getDataAsString(); }).join('');
+    var name = String(b.name || 'model').replace(/[\\/:*?"<>|]/g, '_').slice(0, 150);
+    var file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), 'application/octet-stream', id.slice(0, 8) + '-' + name));
+    parts.forEach(function (f) { f.setTrashed(true); });
+    return { fileId: file.getId() };
+  },
+
   // ── e-mail (sent from the Google account that owns this script) ──
   'mail.send': function (b) {
     var to = String(b.to || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return { ok: false, error: 'bad address' };
     var opts = { to: to, subject: String(b.subject || '').slice(0, 250), htmlBody: String(b.html || ''), name: String(b.fromName || 'PB3D Hub') };
     if (b.replyTo) opts.replyTo = String(b.replyTo);
+    // customers' 3D files from Drive as attachments (Gmail limit ≈ 25 MB per e-mail)
+    var attached = [];
+    if (b.attachmentIds && b.attachmentIds.length) {
+      var blobs = [], size = 0;
+      b.attachmentIds.slice(0, 10).forEach(function (id) {
+        try {
+          var f = DriveApp.getFileById(String(id));
+          var blob = f.getBlob();
+          var n = blob.getBytes().length;
+          if (size + n <= 24 * 1024 * 1024) { blobs.push(blob); size += n; attached.push(String(id)); }
+        } catch (e) { /* missing file: the e-mail still has the Drive link */ }
+      });
+      if (blobs.length) opts.attachments = blobs;
+    }
     MailApp.sendEmail(opts);
-    return { sent: true };
+    return { sent: true, attached: attached };
   },
 
   // ── consent ──
@@ -470,7 +516,7 @@ var ACTIONS = {
 var WRITE_ACTIONS = {
   'orders.create': 1, 'orders.update': 1, 'orders.submitSlip': 1, 'orders.import': 1, 'slips.attach': 1,
   'products.create': 1, 'products.update': 1, 'products.delete': 1, 'consent.add': 1,
-  'requests.create': 1, 'mail.send': 1,
+  'requests.create': 1, 'mail.send': 1, 'files.chunk': 1, 'files.finish': 1,
   'settings.set': 1, 'market.seed': 1, 'market.append': 1, 'catalog.save': 1,
 };
 
@@ -579,6 +625,17 @@ function slipFolder_() {
   }
   var folder = DriveApp.createFolder(SLIP_FOLDER_NAME); // private: only the owner can open it
   props.setProperty('SLIP_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function modelFolder_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('MODEL_FOLDER_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (e) { /* deleted → create a new one */ }
+  }
+  var folder = DriveApp.createFolder(MODEL_FOLDER_NAME); // private: only the owner (and people it is shared with)
+  props.setProperty('MODEL_FOLDER_ID', folder.getId());
   return folder;
 }
 

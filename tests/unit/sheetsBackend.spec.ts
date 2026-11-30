@@ -304,3 +304,20 @@ test("an existing 26-column Orders tab grows when new columns are added (Google 
   // and new orders with the new status can be written
   expect(s.call("orders.create", { order: { id: "n-1", status: "reviewing", created_at: "t", estimate_price: 300 } }).ok).toBe(true)
 })
+
+test("customer files: pieces are joined into one private Drive file, pieces removed", () => {
+  const s = sheet()
+  const data = Buffer.from(Array.from({ length: 10 }, (_, i) => i * 37 % 256)) // 10 bytes
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+  // 3-byte pieces (multiples of 3, like the 3 MB pieces from the website)
+  const parts = [data.subarray(0, 3), data.subarray(3, 6), data.subarray(6, 9), data.subarray(9)]
+  parts.forEach((p, i) => expect(s.call("files.chunk", { uploadId: id, index: i, base64: p.toString("base64") }).ok).toBe(true))
+  const r = s.call("files.finish", { uploadId: id, total: parts.length, name: "part/a.stl" })
+  expect(r.ok).toBe(true)
+  const files = s.raw().files
+  expect(Object.keys(files)).toHaveLength(1) // pieces trashed
+  expect(files[r.fileId].name).toBe("0f8fad5b-part_a.stl")
+  expect(Buffer.from(files[r.fileId].base64, "base64").equals(data)).toBe(true)
+  expect(s.call("files.finish", { uploadId: id, total: 2, name: "x.stl" }).error).toMatch(/missing part/)
+  expect(s.call("files.chunk", { uploadId: "nope", index: 0, base64: "" }).ok).toBe(false)
+})

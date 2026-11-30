@@ -76,6 +76,12 @@ export function fakeServices(state: State, secret?: string) {
   const getSheet = (n: string) => (sheetObjs[n] ||= makeSheet(n))
   const blob = (bytes: Buffer, mimeType: string, name: string) => ({
     getBytes: () => bytes, getContentType: () => mimeType, getName: () => name,
+    getDataAsString: () => bytes.toString("utf8"),
+  })
+  const fileObj = (id: string) => ({
+    getId: () => id,
+    getBlob: () => { const f = state.files[id]; return blob(Buffer.from(f.base64, "base64"), f.mimeType, f.name) },
+    setTrashed: (t: boolean) => { if (t) delete state.files[id] },
   })
 
   const folder = {
@@ -83,7 +89,11 @@ export function fakeServices(state: State, secret?: string) {
     createFile(b: any) {
       const id = randomUUID()
       state.files[id] = { name: b.getName(), mimeType: b.getContentType(), base64: Buffer.from(b.getBytes()).toString("base64") }
-      return { getId: () => id }
+      return fileObj(id)
+    },
+    getFilesByName(name: string) {
+      const ids = Object.keys(state.files).filter(k => state.files[k].name === name)
+      return { hasNext: () => ids.length > 0, next: () => fileObj(ids.shift()!) }
     },
   }
 
@@ -122,20 +132,20 @@ export function fakeServices(state: State, secret?: string) {
       getUuid: () => randomUUID(),
       base64Decode: (s: string) => Buffer.from(s, "base64"),
       base64Encode: (b: Buffer) => Buffer.from(b).toString("base64"),
-      newBlob: (bytes: Buffer, mimeType: string, name: string) => blob(Buffer.from(bytes), mimeType, name),
+      newBlob: (bytes: Buffer | string, mimeType: string, name: string) => blob(Buffer.from(bytes as any), mimeType, name),
     },
     // sent mail is kept in the emulator file so tests can read it
     MailApp: {
-      sendEmail: (o: any) => { ((state as any).mail ||= []).push({ to: o.to, subject: o.subject, html: o.htmlBody, replyTo: o.replyTo }) },
+      sendEmail: (o: any) => { ((state as any).mail ||= []).push({ to: o.to, subject: o.subject, html: o.htmlBody, replyTo: o.replyTo,
+        ...(o.attachments ? { attachments: o.attachments.map((x: any) => x.getName()) } : {}) }) },
       getRemainingDailyQuota: () => 100,
     },
     DriveApp: {
       createFolder: () => folder,
       getFolderById: () => folder,
       getFileById(id: string) {
-        const f = state.files[id]
-        if (!f) throw new Error("File not found")
-        return { getBlob: () => blob(Buffer.from(f.base64, "base64"), f.mimeType, f.name) }
+        if (!state.files[id]) throw new Error("File not found")
+        return fileObj(id)
       },
     },
   }

@@ -9,9 +9,9 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&a
 const baht = (n: unknown) => `฿${Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
 export const orderNo = (id: string) => id.split("-")[0].toUpperCase()
 
-export async function sendMail(to: string | undefined | null, subject: string, html: string) {
+export async function sendMail(to: string | undefined | null, subject: string, html: string, attachmentIds?: string[]) {
   if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return false
-  try { await db.mail.send({ to, subject, html }); return true }
+  try { await db.mail.send({ to, subject, html, ...(attachmentIds?.length ? { attachmentIds } : {}) }); return true }
   catch (e) { console.error("mail failed:", subject, e); return false }
 }
 
@@ -48,9 +48,14 @@ export async function notifyCustomer(o: Order, origin: string) {
 }
 
 /** Shop: something needs attention (new order, payment, no-file request). */
-export async function notifyShop(subject: string, bodyHtml: string, link?: { href: string; label: string }) {
+export async function notifyShop(subject: string, bodyHtml: string, link?: { href: string; label: string }, attachmentIds?: string[]) {
   const { cfg } = await getQuoteConfig()
-  return sendMail(cfg.contact.shopEmail, `[PB3D ร้าน] ${subject}`, layout(subject, bodyHtml, link))
+  return sendMail(cfg.contact.shopEmail, `[PB3D ร้าน] ${subject}`, layout(subject, bodyHtml, link), attachmentIds)
+}
+
+/** Drive file ids from an order's "name: link" lines (customers' 3D files). */
+export function orderFileIds(o: Partial<Order>): string[] {
+  return String(o.model_files || "").split("\n").map(l => l.match(/\/file\/d\/([\w-]+)\//)?.[1]).filter((x): x is string => !!x)
 }
 
 export function orderSummaryHtml(o: Partial<Order>) {
@@ -58,6 +63,8 @@ export function orderSummaryHtml(o: Partial<Order>) {
   <p>${esc(o.file_name)} · ${esc(o.material)} · ${esc(o.color)} · ${esc(o.quantity)} ชิ้น · infill ${esc(o.infill)}%</p>
   ${o.addons ? `<p>บริการเสริม: ${esc(o.addons)}${String(o.rush) === "true" || o.rush === true ? " · งานด่วน" : ""}</p>` : ""}
   ${o.file_warnings ? `<p style="color:#b45309">คำเตือนไฟล์: ${esc(o.file_warnings)}</p>` : ""}
+  ${o.model_files ? `<p><b>ไฟล์งาน</b> (แนบมากับอีเมลนี้ ถ้าไม่เกิน 24 MB · หรือเปิดจาก Google Drive):<br>${String(o.model_files).split("\n")
+    .map(l => { const m = l.match(/^(.*): (https:\S+)$/); return m ? `<a href="${esc(m[2])}">${esc(m[1])}</a>` : esc(l) }).join("<br>")}</p>` : ""}
   ${itemsTable(o)}`
 }
 

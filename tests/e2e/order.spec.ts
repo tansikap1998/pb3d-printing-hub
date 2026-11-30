@@ -495,3 +495,38 @@ test("orders shorter than 1 hour of printing get more pieces automatically", asy
   await expect(page.getByText("60×60×60 mm · 216.0 cm³")).toBeVisible()
   await expect(page.getByTestId("min-hours-notice")).toHaveCount(0)
 })
+
+test("the customer's file reaches the shop's Drive (in pieces), is linked on the order and e-mailed to the shop", async ({ page, request }) => {
+  const { emulatorPost } = await import("../../lib/sheetsEmulator")
+  const { EMULATOR_FILE: EF, sentMail } = await import("../helpers")
+  emulatorPost(EF, "s", { secret: "s", action: "settings.set", key: "quoteConfig", value: JSON.stringify({ contact: { shopEmail: "shop@example.com" } }) })
+  // a ~7 MB STL: travels as 3 pieces of 3 MB
+  const tris = 140_000
+  const big = Buffer.alloc(84 + tris * 50)
+  big.writeUInt32LE(tris, 80)
+  const cube = boxStl(40, 40, 40)
+  // a real 40 mm cube, then zero-size filler triangles (cheap to draw on the test machine)
+  cube.copy(big, 84, 84, 84 + 12 * 50)
+  await page.goto("/upload")
+  await page.locator('input[type="file"]').setInputFiles({ name: "big7mb.stl", mimeType: "model/stl", buffer: big })
+  await expect(page.getByTestId("file-send")).toContainText("ส่งไฟล์ให้ร้านแล้ว", { timeout: 30_000 })
+  await page.getByRole("button", { name: /ถัดไป/ }).click()
+  await page.getByRole("button", { name: /ยืนยันสั่งซื้อ/ }).click()
+  await page.getByPlaceholder("John Doe").fill("ไฟล์ ทดสอบ")
+  await page.getByPlaceholder("08x-xxx-xxxx").fill("0812345678")
+  await page.getByRole("button", { name: /ส่งให้ร้านตรวจไฟล์/ }).filter({ visible: true }).first().click()
+  await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/)
+  const id = page.url().split("/").pop()!
+  const row = sheetOrder(id)!
+  const m = String(row["ไฟล์งาน (Google Drive)"]).match(/^big7mb\.stl: https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\/view$/)
+  expect(m).toBeTruthy()
+  const { readFileSync } = await import("fs")
+  const { EMULATOR_FILE } = await import("../helpers")
+  const stored = JSON.parse(readFileSync(EMULATOR_FILE, "utf8")).files[m![1]]
+  expect(Buffer.from(stored.base64, "base64").equals(big)).toBe(true) // byte-for-byte
+  expect(String(row["คำเตือนไฟล์"] ?? "")).not.toContain("ไฟล์ยังไม่ถึงร้าน")
+  // the shop's "new order" e-mail carries the file
+  const mail = sentMail().find(x => x.to === "shop@example.com" && /ออเดอร์ใหม่/.test(x.subject)) as any
+  expect(mail.attachments).toEqual([expect.stringMatching(/big7mb\.stl$/)])
+  expect(mail.html).toContain("drive.google.com/file/d/")
+})
