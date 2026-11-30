@@ -23,6 +23,8 @@ interface Order {
   pricing: { total: number; weightG: number; printTimeMin: number }
   delivery: { trackingNumber: string | null; method: string; expectedDate: string }
   hasSlip?: boolean
+  /** customers' 3D files in the shop's Google Drive */
+  files: { name: string; url: string }[]
   review: { estimate: number | null; items: { label: string; detail?: string; amount: number }[]; shopNote: string; addons: string; rush: boolean; warnings: string; payment: string; shopeeRef: string }
 }
 
@@ -113,6 +115,10 @@ export default function AdminPage() {
         pricing: { total: Number(o.total_price) || 0, weightG: Number(o.weight_g) || 0, printTimeMin: o.print_time_min || 0 },
         delivery: { trackingNumber: o.tracking_number || null, method: o.shipping_method || '', expectedDate: o.expected_date || '' },
         hasSlip: !!o.has_slip,
+        files: String(o.model_files || '').split('\n').map((l: string) => {
+          const m = l.match(/^(.*): (https:\/\/drive\.google\.com\/\S+)$/)
+          return m ? { name: m[1], url: m[2] } : null
+        }).filter(Boolean) as { name: string; url: string }[],
         review: {
           estimate: o.estimate_price === '' || o.estimate_price == null ? null : Number(o.estimate_price),
           items: (() => { try { return JSON.parse(o.price_items || '[]') } catch { return [] } })(),
@@ -347,6 +353,20 @@ export default function AdminPage() {
                           <FileText size={12} />Order Details
                         </p>
                         <InfoRow label="ชื่อไฟล์" value={order.items.fileName} />
+                        <div className="flex items-start justify-between gap-4 py-2.5" data-testid="order-files">
+                          <span className="text-xs text-foreground/35 shrink-0 w-28">ไฟล์งาน</span>
+                          {order.files.length ? (
+                            <div className="flex flex-col items-end gap-1">
+                              {order.files.map(f => (
+                                <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" data-testid="order-file-link"
+                                  className="text-sm text-blue-400 hover:text-blue-300 break-all text-right">⬇ {f.name}</a>
+                              ))}
+                              <span className="text-[11px] text-foreground/30">เปิดใน Google Drive แล้วกดดาวน์โหลด → เปิดใน Bambu Studio</span>
+                            </div>
+                          ) : (
+                            <span className="text-sm text-amber-400 text-right">ไม่มีไฟล์ในระบบ ขอไฟล์จากลูกค้าทาง LINE</span>
+                          )}
+                        </div>
                         <InfoRow label="วัสดุ" value={`${order.items.material} (${order.items.technology})`} />
                         <InfoRow label="สี" value={order.items.color} />
                         <InfoRow label="Layer / Infill" value={`${order.items.layerHeight}mm / ${order.items.infill}%`} />

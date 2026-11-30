@@ -27,6 +27,7 @@ export const SLIP_TYPES: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf",
 }
 
+const DRIVE_FILE_ID = /^[\w-]{10,100}$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const isUuid = (s: string) => UUID.test(s)
 
@@ -59,6 +60,10 @@ export function validateNewOrder(b: any): { ok: true; row: NewOrderRow } | { ok:
   const items = (Array.isArray(b.priceItems) ? b.priceItems : []).slice(0, 12)
     .map((it: any) => ({ label: str(it?.label, 80), detail: str(it?.detail, 160), amount: Math.round(num(it?.amount) * 100) / 100 }))
     .filter((it: any) => it.label && Number.isFinite(it.amount))
+  // customers' 3D files in the shop's Google Drive: "name: link" per line
+  const files = (Array.isArray(b.modelFiles) ? b.modelFiles : []).slice(0, 30)
+    .map((f: any) => ({ name: str(f?.name, 150), id: str(f?.fileId, 100) }))
+    .filter((f: any) => f.name && DRIVE_FILE_ID.test(f.id))
   const expected = /^\d{4}-\d{2}-\d{2}$/.test(String(b.expectedDate ?? "")) ? String(b.expectedDate) : null
 
   return {
@@ -76,6 +81,7 @@ export function validateNewOrder(b: any): { ok: true; row: NewOrderRow } | { ok:
       price_items: items.length ? JSON.stringify(items) : null,
       expected_date: expected, rush: b.rush === true ? "TRUE" : null, addons: str(b.addons, 200) || null,
       shipping_method: shippingMethod, file_warnings: str(b.fileWarnings, 1000) || null,
+      model_files: files.length ? files.map((f: any) => `${f.name}: https://drive.google.com/file/d/${f.id}/view`).join("\n") : null,
     },
   }
 }

@@ -68,3 +68,8 @@ test("itemised quote, expected date and options are kept; junk is dropped", () =
   const bad = validateNewOrder({ ...good, expectedDate: "tomorrow" })
   expect(bad.ok && bad.row.expected_date).toBeNull()
 })
+
+test("Drive links of the customer's files are stored; bad ids dropped", () => {
+  const r = validateNewOrder({ ...good, modelFiles: [{ name: "a.stl", fileId: "1AbC_def-GhIjKlMn" }, { name: "b.stl", fileId: "bad id!" }] })
+  expect(r.ok && r.row.model_files).toBe("a.stl: https://drive.google.com/file/d/1AbC_def-GhIjKlMn/view")
+})

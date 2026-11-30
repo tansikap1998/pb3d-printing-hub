@@ -9,6 +9,7 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader'
 import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader'
 import { load3MF } from '@/lib/threeMf'
 import { objectStats, geometryStats, fileWarnings } from '@/lib/meshStats'
+import { uploadModelFile, MAX_FILE_BYTES } from '@/lib/fileUpload'
 import { Canvas, useLoader } from "@react-three/fiber"
 import { OrbitControls, Stage, Center } from "@react-three/drei"
 import Link from 'next/link'
@@ -109,6 +110,10 @@ interface ModelFile {
   quantity: number
   uploading: boolean
   error?: boolean
+  /** sending the original file to the shop's Google Drive */
+  fileUpload?: 'uploading' | 'done' | 'error' | 'toolarge'
+  uploadPct?: number
+  driveFileId?: string
   /** automatic file check: possible inch units, open mesh… */
   warnings?: string[]
   /** colours chosen for this file (several = multi-colour); empty = the order's main colour */
@@ -334,7 +339,7 @@ export default function WizardPage() {
   useEffect(() => { setMinNotice('') }, [models.length])
 
   const canProceed = step === 1
-    ? models.length > 0 && !models.some(m => m.uploading || m.error) && !isOversize && !otherOversize && !!estimate
+    ? models.length > 0 && !models.some(m => m.uploading || m.error || m.fileUpload === 'uploading') && !isOversize && !otherOversize && !!estimate
     : true
 
   // ── Dimension input handler ─────────────────────────────────────────────────
@@ -418,6 +423,8 @@ export default function WizardPage() {
       originalVolumeCm3: 0, quantity: 1, uploading: true,
     }))
     setModels(prev => [...prev, ...newModels])
+    // send the original files to the shop (Google Drive) while the customer sets up the order
+    fileArray.forEach((file, idx) => sendToShop(newModels[idx].id, file))
     // select first newly added model if none selected
     setSelectedModelId(prev => prev ?? newModels[0]?.id ?? null)
 
@@ -518,25 +525,10 @@ export default function WizardPage() {
           stats = geometryStats(geo)
         }
 
-        // Upload the original file to S3 (best-effort). A storage failure must not
-        // block the customer from getting a quote — the model was already parsed.
-        let key: string | undefined
-        try {
-          const pr = await fetch('/api/upload/presigned', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fileName: file.name, fileType: 'application/octet-stream' }),
-          })
-          if (pr.ok) {
-            const data = await pr.json()
-            const put = await fetch(data.url, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/octet-stream' } })
-            if (put.ok) key = data.key
-          }
-        } catch (e) { console.warn('S3 upload skipped:', e) }
         if (!(volumeCm3 > 0)) throw new Error('Empty model')
 
         setModels(prev => prev.map(m => m.id === modelId
-          ? { ...m, originalDimensions: dims, originalVolumeCm3: volumeCm3, s3Key: key, uploading: false, warnings: fileWarnings(dims, stats),
+          ? { ...m, originalDimensions: dims, originalVolumeCm3: volumeCm3, uploading: false, warnings: fileWarnings(dims, stats),
               ...(stats && stats.volumeCm3 > 0 ? { meshVolumeCm3: stats.volumeCm3, surfaceCm2: stats.surfaceCm2 } : {}) }
           : m
         ))
@@ -553,6 +545,23 @@ export default function WizardPage() {
   }
 
   const removeModel = (id: string) => setModels(prev => prev.filter(m => m.id !== id))
+
+  // ── Send the original file to the shop's Google Drive (in 3 MB pieces) ──────
+  const filesById = useRef(new Map<string, File>())
+  const patchModel = (id: string, patch: Partial<ModelFile>) => setModels(prev => prev.map(m => (m.id === id ? { ...m, ...patch } : m)))
+  const sendToShop = async (id: string, file: File) => {
+    filesById.current.set(id, file)
+    if (file.size > MAX_FILE_BYTES) { patchModel(id, { fileUpload: 'toolarge' }); return }
+    patchModel(id, { fileUpload: 'uploading', uploadPct: 0 })
+    try {
+      const fileId = await uploadModelFile(file, p => patchModel(id, { uploadPct: p }))
+      patchModel(id, { fileUpload: 'done', driveFileId: fileId, uploadPct: 1 })
+    } catch (e) {
+      console.warn('sending file to the shop failed:', e)
+      patchModel(id, { fileUpload: 'error' })
+    }
+  }
+  const retrySend = (id: string) => { const f = filesById.current.get(id); if (f) sendToShop(id, f) }
   // per-file colours: several colours on one file = multi-colour (charged per extra colour)
   const toggleModelColor = (id: string, color: string) => setModels(prev => prev.map(m => {
     if (m.id !== id) return m
@@ -1020,6 +1029,16 @@ export default function WizardPage() {
                           })}
                           <span className="text-2xs" style={{ color: T.muted }}>{colorsOf(model).map(colorName).join(' + ')}</span>
                         </div>
+                      )}
+                      {!model.error && model.fileUpload && (
+                        <p className="text-2xs mt-1.5 flex items-center gap-1.5" data-testid="file-send"
+                          style={{ color: model.fileUpload === 'done' ? 'rgb(22 163 74)' : model.fileUpload === 'uploading' ? T.muted : '#d97706' }}>
+                          {model.fileUpload === 'uploading' && <><Loader2 size={11} className="animate-spin" />กำลังส่งไฟล์ให้ร้าน {Math.round((model.uploadPct ?? 0) * 100)}%</>}
+                          {model.fileUpload === 'done' && <><Check size={11} />ส่งไฟล์ให้ร้านแล้ว</>}
+                          {model.fileUpload === 'error' && <><AlertTriangle size={11} />ส่งไฟล์ให้ร้านไม่สำเร็จ
+                            <button className="underline" onClick={() => retrySend(model.id)} data-testid="file-send-retry">ลองใหม่</button></>}
+                          {model.fileUpload === 'toolarge' && <><AlertTriangle size={11} />ไฟล์ใหญ่เกิน {Math.floor(MAX_FILE_BYTES / 1024 / 1024)} MB ส่งทางเว็บไม่ได้ ร้านจะขอไฟล์ทาง LINE</>}
+                        </p>
                       )}
                       {(model.warnings ?? []).map(w => (
                         <p key={w} className="text-2xs mt-1.5 flex items-start gap-1" style={{ color: '#d97706' }} data-testid="file-warning">

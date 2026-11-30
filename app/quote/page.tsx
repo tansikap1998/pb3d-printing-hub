@@ -188,7 +188,11 @@ export default function QuotePage() {
           weightG, printTimeMin, totalPrice, subtotal,
           priceItems: quote?.items ?? [], expectedDate: quote?.expectedDate ?? '',
           rush: !!quote?.rushApplied, addons, shippingMethod: isPickup ? 'pickup' : 'postal',
-          fileWarnings: models.flatMap((m: any) => (m.warnings ?? []).map((w: string) => `${m.name}: ${w}`)).join('\n'),
+          fileWarnings: [
+            ...models.flatMap((m: any) => (m.warnings ?? []).map((w: string) => `${m.name}: ${w}`)),
+            ...models.filter((m: any) => !m.driveFileId).map((m: any) => `${m.name}: ไฟล์ยังไม่ถึงร้าน ขอไฟล์จากลูกค้าทาง LINE`),
+          ].join('\n'),
+          modelFiles: models.filter((m: any) => m.driveFileId).map((m: any) => ({ name: m.name, fileId: m.driveFileId })),
         }),
       })
       const data = await res.json().catch(() => ({}))
