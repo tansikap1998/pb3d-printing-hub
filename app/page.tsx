@@ -194,7 +194,18 @@ export default function Home() {
     { id: 'CarbonFiber', name: 'Carbon Fiber', desc: lang === 'TH' ? 'แข็งแรง · น้ำหนักเบา' : 'Strong · Lightweight', price: '฿8/g', details: tTH.materials.items.CarbonFiber.details, bestFor: tTH.materials.items.CarbonFiber.bestFor },
   ]
 
-  const selectedMaterial = MATERIALS.find(m => m.id === selectedMat) || MATERIALS[0]
+  // rates and on/off come from the shop's quote settings (admin → ตั้งค่าราคาลูกค้า)
+  const [rates, setRates] = useState<{ id: string; enabled: boolean; perG: number }[] | null>(null)
+  useEffect(() => {
+    fetch('/api/quote-config').then(r => r.ok ? r.json() : null).then(d => { if (d?.config) setRates(d.config.materials) }).catch(() => {})
+  }, [])
+  const SHOWN = MATERIALS
+    .filter(m => !rates || rates.find(r => r.id === m.id)?.enabled)
+    .map(m => {
+      const r = rates?.find(x => x.id === m.id)
+      return r ? { ...m, price: `${lang === 'TH' ? 'เริ่ม ' : 'from '}฿${r.perG}/g` } : m
+    })
+  const selectedMaterial = SHOWN.find(m => m.id === selectedMat) || SHOWN[0] || MATERIALS[0]
 
   const showcaseImages = [
     "/showcase/showcase_1.webp",
@@ -240,7 +251,7 @@ export default function Home() {
               {t.nav.materials}
             </a>
             <a href="#showcase" className="text-base text-muted-foreground hover:text-foreground transition-colors">
-              Showcase
+              {lang === 'TH' ? 'ผลงาน' : 'Showcase'}
             </a>
             <button 
               onClick={() => setLang(lang === 'TH' ? 'EN' : 'TH')}
@@ -293,7 +304,7 @@ export default function Home() {
               <div className="px-6 py-6 space-y-4">
                 <a href="#how-it-works" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.howItWorks}</a>
                 <a href="#materials" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.materials}</a>
-                <a href="#showcase" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">Showcase</a>
+                <a href="#showcase" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'ผลงาน' : 'Showcase'}</a>
                 <button onClick={() => { setLang(lang === 'TH' ? 'EN' : 'TH'); setIsMenuOpen(false); }} className="flex items-center gap-2 text-base py-2 text-muted-foreground">
                   <Globe className="w-4 h-4" />
                   {lang === 'TH' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
@@ -392,7 +403,7 @@ export default function Home() {
             >
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-success/10 border border-success/20">
                 <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                <span className="text-sm font-medium text-success">Online</span>
+                <span className="text-sm font-medium text-success">{lang === 'TH' ? 'เปิดรับงาน' : 'Online'}</span>
               </div>
               <span className="text-base text-muted-foreground">{lang === 'TH' ? 'จัดส่งภายใน 48 ชม.' : 'Ships in 48 hours'}</span>
             </motion.div>
@@ -581,7 +592,7 @@ export default function Home() {
 
             <div className="grid lg:grid-cols-2 gap-8">
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {MATERIALS.map((m, i) => (
+                {SHOWN.map((m, i) => (
                   <MaterialCard 
                     key={m.id}
                     material={m}
@@ -639,7 +650,7 @@ export default function Home() {
         <section id="showcase" className="py-24 border-t border-border overflow-hidden">
           <div className="max-w-7xl mx-auto px-6 mb-12">
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
-              Showcase
+              {lang === 'TH' ? 'ผลงานของเรา' : 'Showcase'}
             </h2>
             <p className="text-muted-foreground text-xl">
               {lang === 'TH' ? 'ตัวอย่างผลงานที่ผ่านมา' : 'Recent projects from our production'}
@@ -705,7 +716,7 @@ export default function Home() {
               <a href="https://shopee.co.th/shop/9883965" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Shopee</a>
               <a href="https://www.facebook.com/share/1JPnWMk3md/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Facebook</a>
               <a href="https://lin.ee/R8Vd7q5" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">LINE</a>
-              <Link href="/admin" className="hover:text-foreground transition-colors">Admin</Link>
+              <Link href="/admin" className="hover:text-foreground transition-colors">{lang === 'TH' ? 'สำหรับร้าน' : 'Admin'}</Link>
             </div>
 
             <p className="text-sm text-muted-foreground">
