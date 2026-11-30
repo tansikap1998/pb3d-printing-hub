@@ -26,7 +26,7 @@ const quoteFor = (o: { material?: any; infill?: number; quantity?: number; shipp
     sanding: !!o.sanding, painting: !!o.painting, rush: !!o.rush, shipping: o.shipping ?? "pickup",
   }, DEFAULT_QUOTE_CONFIG)
 }
-const liveQuote = (page: Page) => page.locator("p", { hasText: "Live Quote" }).locator("xpath=following-sibling::p[1]")
+const liveQuote = (page: Page) => page.locator("p", { hasText: /^ราคาประมาณ$/ }).locator("xpath=following-sibling::p[1]")
 
 test.beforeEach(async ({ page }) => { await resetDb(); await isolateNetwork(page) })
 
@@ -196,7 +196,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
 
     const place = page.getByRole("button", { name: /ส่งให้ร้านตรวจไฟล์/ }).filter({ visible: true }).first()
     await expect(place).toBeDisabled()
-    await page.getByPlaceholder("John Doe").fill("ทดสอบ ระบบ")
+    await page.getByPlaceholder("เช่น สมชาย ใจดี").fill("ทดสอบ ระบบ")
     await page.getByPlaceholder("08x-xxx-xxxx").fill("0812345678")
     await expect(page.getByText("อีเมล (รับแจ้งสถานะงานและเลขพัสดุ)")).toBeVisible()
     await expect(page.getByTestId("email-hint")).toContainText("ไม่บังคับ")
@@ -250,7 +250,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await expect(page.getByTestId("shopee-pay-units")).toHaveText(`${units} ชิ้น`)
     await expect(page.getByTestId("shopee-pay-calc")).toContainText("ค่าส่ง ฿45.00")
     await page.getByTestId("pay-promptpay").click()
-    const confirm = page.getByRole("button", { name: "Confirm Payment" })
+    const confirm = page.getByRole("button", { name: "ยืนยันการชำระเงิน" })
     await expect(confirm).toBeDisabled()
 
     // too-large slip is rejected
@@ -278,7 +278,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
 
     // ── Success ──
     await expect(page).toHaveURL(new RegExp(`/checkout/${orderId}/success$`))
-    await expect(page.getByRole("heading", { name: "Payment Received" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "ได้รับหลักฐานการชำระเงินแล้ว" })).toBeVisible()
     await expect(page.getByText(`#${orderId.split("-")[0]}`)).toBeVisible()
     const after = sheetOrder(orderId)!
     expect(after["สถานะ"]).toBe("awaiting_verification")
@@ -291,7 +291,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await page.getByTestId("slip-input").setInputFiles({ name: "slip.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") })
     await expect(page.getByText("slip.pdf")).toBeVisible()
     await expect(page.getByAltText("Slip preview")).toHaveCount(0)
-    await expect(page.getByRole("button", { name: "Confirm Payment" })).toBeEnabled()
+    await expect(page.getByRole("button", { name: "ยืนยันการชำระเงิน" })).toBeEnabled()
     // "Replace" opens the file picker and swaps the slip
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser"),
@@ -307,7 +307,7 @@ test.describe("Ported from the -qe site", () => {
   test("only the 0.4 mm layer is offered", async ({ page }) => {
     await page.goto("/upload")
     await page.locator('input[type="file"]').setInputFiles(CUBE)
-    const layerCard = page.locator("p", { hasText: /^Layer$/ }).locator("xpath=..")
+    const layerCard = page.locator("p", { hasText: /^ความละเอียด$/ }).locator("xpath=..")
     await expect(layerCard.getByRole("button")).toHaveCount(1)
     await expect(layerCard.getByRole("button")).toContainText("0.4 mm")
   })
@@ -520,7 +520,7 @@ test("the customer's file reaches the shop's Drive (in pieces), is linked on the
   await expect(page.getByTestId("file-send")).toContainText("ส่งไฟล์ให้ร้านแล้ว", { timeout: 30_000 })
   await page.getByRole("button", { name: /ถัดไป/ }).click()
   await page.getByRole("button", { name: /ยืนยันสั่งซื้อ/ }).click()
-  await page.getByPlaceholder("John Doe").fill("ไฟล์ ทดสอบ")
+  await page.getByPlaceholder("เช่น สมชาย ใจดี").fill("ไฟล์ ทดสอบ")
   await page.getByPlaceholder("08x-xxx-xxxx").fill("0812345678")
   await page.getByRole("button", { name: /ส่งให้ร้านตรวจไฟล์/ }).filter({ visible: true }).first().click()
   await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/)
