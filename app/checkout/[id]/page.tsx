@@ -103,6 +103,19 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
     }
   }
 
+  const [receivedError, setReceivedError] = useState('')
+  const confirmReceived = async () => {
+    if (!confirm('ยืนยันว่าได้รับงานแล้ว?')) return
+    setSubmitting(true); setReceivedError('')
+    try {
+      const res = await fetch(`/api/orders/${params.id}/received`, { method: 'POST' })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`)
+      await fetchOrder(false)
+    } catch (e: any) { setReceivedError(e.message) }
+    setSubmitting(false)
+  }
+
   const handleShopee = async () => {
     setSubmitting(true); setShopeeMsg(null)
     try {
@@ -177,6 +190,20 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
         )}
         {order.tracking_number && (
           <p className="text-sm" data-testid="status-tracking">เลขพัสดุ: <b className="font-mono">{order.tracking_number}</b></p>
+        )}
+        {status === 'shipped' && (
+          <section className="rounded-[2rem] border border-emerald-500/30 bg-emerald-500/[0.06] p-6 space-y-3" data-testid="confirm-received">
+            <p className="font-semibold">{order.shipping_method === 'pickup' ? 'งานพร้อมให้มารับที่ร้านแล้ว' : 'ร้านจัดส่งงานแล้ว'}</p>
+            <p className="text-sm text-foreground/60">ได้รับงานเรียบร้อยแล้ว กดยืนยันด้านล่างได้เลย ร้านจะได้ปิดออเดอร์นี้</p>
+            <button onClick={confirmReceived} disabled={submitting} data-testid="received-button"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold disabled:opacity-40">
+              {submitting ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle size={15} />}ได้รับสินค้าแล้ว
+            </button>
+            {receivedError && <p role="alert" className="text-xs text-red-400">{receivedError}</p>}
+          </section>
+        )}
+        {status === 'delivered' && (
+          <p className="text-sm text-emerald-500 flex items-center gap-2" data-testid="received-done"><CheckCircle size={15} />ได้รับงานแล้ว ขอบคุณที่ใช้บริการ PB3D</p>
         )}
         {order.shop_note && (
           <p className="text-sm bg-blue-500/10 border border-blue-500/20 rounded-2xl px-4 py-3" data-testid="shop-note">ข้อความจากร้าน: {order.shop_note}</p>
