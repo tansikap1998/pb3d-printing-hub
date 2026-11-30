@@ -21,7 +21,7 @@ function layout(title: string, body: string, link?: { href: string; label: strin
   <h2 style="font-size:18px;margin:16px 0 8px">${esc(title)}</h2>
   ${body}
   ${link ? `<p style="margin:24px 0"><a href="${esc(link.href)}" style="background:#111;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;display:inline-block">${esc(link.label)}</a></p>` : ""}
-  <p style="color:#888;font-size:12px;margin-top:24px">อีเมลนี้ส่งอัตโนมัติจาก PB3D Hub</p></div>`
+  <p style="color:#888;font-size:12px;margin-top:24px">อีเมลนี้ส่งอัตโนมัติจาก PB3D Hub · เพิ่มอีเมลนี้ในรายชื่อติดต่อ เพื่อไม่ให้อีเมลแจ้งสถานะครั้งต่อไปตกไปอยู่ในสแปม</p></div>`
 }
 
 function itemsTable(o: Partial<Order>) {
