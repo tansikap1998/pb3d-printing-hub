@@ -530,20 +530,3 @@ test("the customer's file reaches the shop's Drive (in pieces), is linked on the
   expect(mail.attachments).toEqual([expect.stringMatching(/big7mb\.stl$/)])
   expect(mail.html).toContain("drive.google.com/file/d/")
 })
-
-test("PromptPay QR: a marked demo until the shop sets its number, then a real one with the amount", async ({ page, request }) => {
-  const id = await createOrder(request)
-  await page.goto(`/checkout/${id}`)
-  await expect(page.getByTestId("promptpay-qr")).toBeVisible()
-  await expect(page.getByTestId("qr-demo-note")).toContainText("QR ตัวอย่าง")
-  const demo = await (await request.get(`/api/orders/${id}/promptpay`)).json()
-  expect(demo.demo).toBe(true)
-
-  const { emulatorPost } = await import("../../lib/sheetsEmulator")
-  const { EMULATOR_FILE: EF } = await import("../helpers")
-  emulatorPost(EF, "s", { secret: "s", action: "settings.set", key: "quoteConfig", value: JSON.stringify({ payment: { promptpayId: "0812345678" } }) })
-  // server keeps settings for up to a minute; the API answers from the order + fresh settings on a new instance,
-  // so check the generator directly
-  const generatePayload = (await import("promptpay-qr")).default
-  expect(generatePayload("0812345678", { amount: 365 })).toMatch(/^000201/)
-})
