@@ -3,6 +3,8 @@ import { computeQuote, gramTiers, addDaysBangkok, quoteSentence, thaiDate } from
 import { DEFAULT_QUOTE_CONFIG as D, sanitizeQuoteConfig } from "../../lib/quoteConfig"
 
 const NOW = new Date("2026-11-28T03:00:00Z") // 10:00 Bangkok
+// sanding / painting are off by default; switch them on to test the maths
+const ON = sanitizeQuoteConfig({ addons: { sanding: { enabled: true }, painting: { enabled: true } } })
 const part = (o: Partial<{ weightG: number; printMin: number; quantity: number; colors: number }> = {}) =>
   ({ name: "a.stl", weightG: 100, printMin: 120, quantity: 1, colors: 1, ...o })
 const base = { material: "PLA" as const, sanding: false, painting: false, rush: false, shipping: "pickup" as const, now: NOW }
@@ -24,7 +26,7 @@ test("itemised: print + sanding + painting + multi-colour + rush + shipping", ()
   const q = computeQuote({
     ...base, sanding: true, painting: true, rush: true, shipping: "postal",
     parts: [part({ quantity: 2, colors: 3 })], // 200 g, 4 h, 2 pieces, 2 extra colours each
-  }, D)
+  }, ON)
   const by = Object.fromEntries(q.items.map(i => [i.key, i.amount]))
   expect(by.print).toBe(600)
   expect(by.sanding).toBe(180)        // 30% of 600 (min 50 × 2 = 100)
@@ -47,7 +49,7 @@ test("rush only for short jobs; normal lead time = review + print days + finishi
   expect(long.items.some(i => i.key === "rush")).toBe(false)
   // 1 review day + ceil(20/16)=2 print days
   expect(long.expectedDays).toBe(3)
-  const painted = computeQuote({ ...base, painting: true, shipping: "postal", parts: [part()] }, D)
+  const painted = computeQuote({ ...base, painting: true, shipping: "postal", parts: [part()] }, ON)
   expect(painted.expectedDays).toBe(1 + 1 + 2 + 2)
 })
 
@@ -83,4 +85,9 @@ test("orders shorter than the minimum print time get more pieces", async () => {
   expect(quantitiesForMinimum([{ printMin: 10, quantity: 1 }, { printMin: 15, quantity: 1 }], 60)).toEqual([1, 4]) // 10 + 60
   expect(quantitiesForMinimum([{ printMin: 0, quantity: 1 }], 60)).toEqual([1])
   expect(quantitiesForMinimum([{ printMin: 20, quantity: 1 }], 0)).toEqual([1])        // switched off
+})
+
+test("sanding and painting are off by default: not charged even if requested", () => {
+  const q = computeQuote({ ...base, sanding: true, painting: true, parts: [part()] }, D)
+  expect(q.items.map(i => i.key)).toEqual(["print"])
 })

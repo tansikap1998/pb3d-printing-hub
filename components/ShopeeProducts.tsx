@@ -29,12 +29,12 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
               {th ? "สินค้าพร้อมส่งจาก Shopee" : "Ready-made products on Shopee"}
             </h2>
-            <p className="text-muted-foreground text-lg">
+            <p className="text-muted-foreground text-xl">
               {th ? "เลือกสินค้าที่พิมพ์ไว้แล้ว กดสั่งซื้อผ่านร้าน PB-3D บน Shopee ได้ทันที" : "Pick a ready-made print and order it from our Shopee store."}
             </p>
           </div>
           <a href={SHOP_URL} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
+            className="inline-flex items-center gap-2 text-base text-muted-foreground hover:text-foreground transition-colors">
             {th ? "ดูสินค้าทั้งหมดในร้าน" : "See the whole store"} <ExternalLink className="w-4 h-4" />
           </a>
         </div>
@@ -57,15 +57,15 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
               </a>
               <div className="flex flex-col flex-1 p-5">
                 <h3 className="font-semibold tracking-tight leading-snug mb-1 line-clamp-2">{p.name}</h3>
-                {p.description && <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{p.description}</p>}
+                {p.description && <p className="text-base text-muted-foreground line-clamp-2 mb-3">{p.description}</p>}
                 <div className="mt-auto pt-3 flex items-center justify-between gap-3">
-                  <span className="text-lg font-semibold">
+                  <span className="text-xl font-semibold">
                     {p.price !== null ? `฿${p.price.toLocaleString()}` : ""}
                   </span>
                   <a href={p.url} target="_blank" rel="noopener noreferrer"
                     data-testid="shopee-buy"
                     aria-label={`${th ? "สั่งซื้อ" : "Buy"} ${p.name} ${th ? "บน Shopee" : "on Shopee"}`}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#EE4D2D] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity">
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#EE4D2D] text-white rounded-lg text-base font-medium hover:opacity-90 transition-opacity">
                     <ShoppingCart className="w-4 h-4" />
                     {th ? "สั่งซื้อ" : "Buy now"}
                   </a>

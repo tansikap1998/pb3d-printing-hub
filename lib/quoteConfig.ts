@@ -93,8 +93,8 @@ export const DEFAULT_QUOTE_CONFIG: QuoteConfig = {
   minOrder: 59,
   minPrintHours: 1,
   addons: {
-    sanding: { enabled: true, label: "ขัดผิว", desc: "ขัดเส้นชั้นพิมพ์ให้เรียบขึ้น", pct: 30, minPerPiece: 50, extraDays: 1 },
-    painting: { enabled: true, label: "ทำสี", desc: "พ่นหรือทาสีตามที่ตกลง (แจ้งรายละเอียดในหมายเหตุ)", pct: 60, minPerPiece: 100, extraDays: 2 },
+    sanding: { enabled: false, label: "ขัดผิว", desc: "ขัดเส้นชั้นพิมพ์ให้เรียบขึ้น", pct: 30, minPerPiece: 50, extraDays: 1 },
+    painting: { enabled: false, label: "ทำสี", desc: "พ่นหรือทาสีตามที่ตกลง (แจ้งรายละเอียดในหมายเหตุ)", pct: 60, minPerPiece: 100, extraDays: 2 },
     multiColor: { enabled: true, label: "หลายสี", desc: "เลือกหลายสีในชิ้นงานเดียว", perExtraColor: 20 },
   },
   rush: { enabled: true, label: "งานด่วน (ได้ภายใน 1 วัน)", pct: 50, maxPrintHours: 16 },
