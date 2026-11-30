@@ -120,9 +120,12 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
   if (!order) return null
 
   const amount = Number(order.total_price ?? 0)
-  let items: { label: string; detail?: string; amount: number }[] = []
+  let items: { key?: string; label: string; detail?: string; amount: number }[] = []
   try { items = JSON.parse(order.price_items || '[]') } catch {}
-  const shopeeUnits = Math.max(1, Math.ceil(amount / cfg.payment.shopeeUnitPrice))
+  // Shopee charges its own delivery fee, so the shop's shipping line is left out of the Shopee units
+  const shipping = Number(items.find(i => i.key === 'shipping' || (!i.key && i.label === 'ค่าจัดส่ง'))?.amount ?? 0)
+  const shopeeAmount = Math.max(0, amount - shipping)
+  const shopeeUnits = Math.max(1, Math.ceil(shopeeAmount / cfg.payment.shopeeUnitPrice))
   const stepIdx = status === 'cancelled' ? -1 : TIMELINE.indexOf(status as OrderStatus)
   const no = params.id.split('-')[0].toUpperCase()
 
@@ -321,7 +324,11 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
             ) : (
               <div className="rounded-[2rem] border border-orange-400/30 bg-orange-500/[0.06] p-6 sm:p-10 space-y-4 max-w-2xl" data-testid="shopee-payment">
                 <p className="text-lg">กดสั่งสินค้า <b>“บริการพิมพ์ 3D ชิ้นละ ฿{cfg.payment.shopeeUnitPrice}”</b> จำนวน <b className="text-orange-500 text-2xl" data-testid="shopee-pay-units">{shopeeUnits} ชิ้น</b></p>
-                <p className="text-sm text-foreground/55">{baht(amount)} ÷ {cfg.payment.shopeeUnitPrice} = {shopeeUnits} ชิ้น (ยอดใน Shopee ฿{(shopeeUnits * cfg.payment.shopeeUnitPrice).toLocaleString()} ค่าส่งตามที่ Shopee คิด)</p>
+                <p className="text-sm text-foreground/55" data-testid="shopee-pay-calc">
+                  {shipping > 0 ? <>{baht(amount)} − ค่าส่ง {baht(shipping)} = {baht(shopeeAmount)} → </> : <>{baht(shopeeAmount)} → </>}
+                  ÷ {cfg.payment.shopeeUnitPrice} = {shopeeUnits} ชิ้น (ยอดใน Shopee ฿{(shopeeUnits * cfg.payment.shopeeUnitPrice).toLocaleString()} + ค่าส่งตามที่ Shopee คิด
+                  {shipping > 0 ? ' แทนค่าส่งของร้าน' : ''})
+                </p>
                 {cfg.payment.shopeeUrl && (
                   <a href={cfg.payment.shopeeUrl} target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 text-sm font-semibold text-white bg-orange-500 hover:bg-orange-600 rounded-xl px-5 py-3">

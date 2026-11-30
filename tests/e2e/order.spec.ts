@@ -244,6 +244,12 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await expect(page.getByTestId("payment")).toBeVisible()
     await expect(page.getByText(`฿${q.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}`).first()).toBeVisible()
     await expect(page.getByText("5981153600")).toBeVisible()
+    // paying through Shopee: Shopee charges its own delivery, so the shop's ฿45 is left out
+    await page.getByTestId("pay-shopee").click()
+    const units = Math.ceil((q.total - 45) / 59)
+    await expect(page.getByTestId("shopee-pay-units")).toHaveText(`${units} ชิ้น`)
+    await expect(page.getByTestId("shopee-pay-calc")).toContainText("ค่าส่ง ฿45.00")
+    await page.getByTestId("pay-promptpay").click()
     const confirm = page.getByRole("button", { name: "Confirm Payment" })
     await expect(confirm).toBeDisabled()
 

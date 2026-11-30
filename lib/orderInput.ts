@@ -58,7 +58,10 @@ export function validateNewOrder(b: any): { ok: true; row: NewOrderRow } | { ok:
   const optNum = (v: unknown) => { const n = num(v); return Number.isFinite(n) && n >= 0 ? n : null }
   // itemised quote lines: keep label / detail / amount only
   const items = (Array.isArray(b.priceItems) ? b.priceItems : []).slice(0, 12)
-    .map((it: any) => ({ label: str(it?.label, 80), detail: str(it?.detail, 160), amount: Math.round(num(it?.amount) * 100) / 100 }))
+    .map((it: any) => ({
+      ...(/^[a-zA-Z]{1,20}$/.test(String(it?.key ?? "")) ? { key: String(it.key) } : {}),
+      label: str(it?.label, 80), detail: str(it?.detail, 160), amount: Math.round(num(it?.amount) * 100) / 100,
+    }))
     .filter((it: any) => it.label && Number.isFinite(it.amount))
   // customers' 3D files in the shop's Google Drive: "name: link" per line
   const files = (Array.isArray(b.modelFiles) ? b.modelFiles : []).slice(0, 30)
