@@ -118,11 +118,11 @@ const FeatureCard = ({ step, title, description, icon: Icon }: { step: string, t
     <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-muted/30 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
     <div className="relative z-10">
       <div className="flex items-center justify-between mb-6">
-        <span className="text-xs font-medium text-muted-foreground tracking-widest">{step}</span>
+        <span className="text-sm font-medium text-muted-foreground tracking-widest">{step}</span>
         <Icon className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
       </div>
-      <h3 className="text-lg font-semibold mb-3 tracking-tight">{title}</h3>
-      <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
+      <h3 className="text-xl font-semibold mb-3 tracking-tight">{title}</h3>
+      <p className="text-base text-muted-foreground leading-relaxed">{description}</p>
     </div>
   </motion.div>
 )
@@ -145,15 +145,15 @@ const MaterialCard = ({ material, isSelected, onClick, index }: {
     whileTap={{ scale: 0.98 }}
   >
     <div className="flex items-start justify-between mb-4">
-      <span className={`text-xs font-mono ${isSelected ? 'text-background/60' : 'text-muted-foreground'}`}>
+      <span className={`text-sm font-mono ${isSelected ? 'text-background/60' : 'text-muted-foreground'}`}>
         {String(index + 1).padStart(2, '0')}
       </span>
-      <span className={`text-xs font-medium ${isSelected ? 'text-background/80' : 'text-muted-foreground'}`}>
+      <span className={`text-sm font-medium ${isSelected ? 'text-background/80' : 'text-muted-foreground'}`}>
         {material.price}
       </span>
     </div>
-    <h4 className="text-lg font-semibold mb-1 tracking-tight">{material.name}</h4>
-    <p className={`text-xs ${isSelected ? 'text-background/70' : 'text-muted-foreground'}`}>{material.desc}</p>
+    <h4 className="text-xl font-semibold mb-1 tracking-tight">{material.name}</h4>
+    <p className={`text-sm ${isSelected ? 'text-background/70' : 'text-muted-foreground'}`}>{material.desc}</p>
   </motion.button>
 )
 
@@ -165,7 +165,7 @@ const ReviewCard = ({ review, rating = 5 }: { review: string, rating?: number })
         <Star key={i} className="w-4 h-4 fill-warning text-warning" />
       ))}
     </div>
-    <p className="text-muted-foreground leading-relaxed font-serif italic text-lg">&ldquo;{review}&rdquo;</p>
+    <p className="text-muted-foreground leading-relaxed font-serif italic text-xl">&ldquo;{review}&rdquo;</p>
   </div>
 )
 
@@ -226,25 +226,25 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 bg-foreground rounded-lg flex items-center justify-center">
-              <span className="text-background font-bold text-sm">P3</span>
+              <span className="text-background font-bold text-base">P3</span>
             </div>
             <span className="font-semibold tracking-tight">PB3D Hub</span>
           </Link>
           
           {/* Desktop Nav */}
           <div className="hidden lg:flex items-center gap-8">
-            <a href="#how-it-works" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <a href="#how-it-works" className="text-base text-muted-foreground hover:text-foreground transition-colors">
               {t.nav.howItWorks}
             </a>
-            <a href="#materials" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <a href="#materials" className="text-base text-muted-foreground hover:text-foreground transition-colors">
               {t.nav.materials}
             </a>
-            <a href="#showcase" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <a href="#showcase" className="text-base text-muted-foreground hover:text-foreground transition-colors">
               Showcase
             </a>
             <button 
               onClick={() => setLang(lang === 'TH' ? 'EN' : 'TH')}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="flex items-center gap-2 text-base text-muted-foreground hover:text-foreground transition-colors"
             >
               <Globe className="w-4 h-4" />
               {lang === 'TH' ? 'EN' : 'TH'}
@@ -255,13 +255,13 @@ export default function Home() {
             <ThemeToggle />
             <button 
               onClick={() => setShowFindFiles(true)}
-              className="text-sm px-4 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="text-base px-4 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
               {t.hero.ctaSearch}
             </button>
             <Link 
               href="/upload" 
-              className="flex items-center gap-2 text-sm px-5 py-2.5 bg-foreground text-background rounded-lg font-medium hover:opacity-90 transition-opacity"
+              className="flex items-center gap-2 text-base px-5 py-2.5 bg-foreground text-background rounded-lg font-medium hover:opacity-90 transition-opacity"
             >
               {t.nav.start}
               <ArrowRight className="w-4 h-4" />
@@ -291,18 +291,18 @@ export default function Home() {
               className="lg:hidden bg-background border-t border-border"
             >
               <div className="px-6 py-6 space-y-4">
-                <a href="#how-it-works" onClick={() => setIsMenuOpen(false)} className="block text-sm py-2 text-muted-foreground hover:text-foreground">{t.nav.howItWorks}</a>
-                <a href="#materials" onClick={() => setIsMenuOpen(false)} className="block text-sm py-2 text-muted-foreground hover:text-foreground">{t.nav.materials}</a>
-                <a href="#showcase" onClick={() => setIsMenuOpen(false)} className="block text-sm py-2 text-muted-foreground hover:text-foreground">Showcase</a>
-                <button onClick={() => { setLang(lang === 'TH' ? 'EN' : 'TH'); setIsMenuOpen(false); }} className="flex items-center gap-2 text-sm py-2 text-muted-foreground">
+                <a href="#how-it-works" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.howItWorks}</a>
+                <a href="#materials" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.materials}</a>
+                <a href="#showcase" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">Showcase</a>
+                <button onClick={() => { setLang(lang === 'TH' ? 'EN' : 'TH'); setIsMenuOpen(false); }} className="flex items-center gap-2 text-base py-2 text-muted-foreground">
                   <Globe className="w-4 h-4" />
                   {lang === 'TH' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
                 </button>
                 <div className="pt-4 border-t border-border space-y-3">
-                  <button onClick={() => { setShowFindFiles(true); setIsMenuOpen(false); }} className="w-full text-sm py-3 border border-border rounded-lg text-muted-foreground">
+                  <button onClick={() => { setShowFindFiles(true); setIsMenuOpen(false); }} className="w-full text-base py-3 border border-border rounded-lg text-muted-foreground">
                     {t.hero.ctaSearch}
                   </button>
-                  <Link href="/upload" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-center gap-2 w-full text-sm py-3 bg-foreground text-background rounded-lg font-medium">
+                  <Link href="/upload" onClick={() => setIsMenuOpen(false)} className="flex items-center justify-center gap-2 w-full text-base py-3 bg-foreground text-background rounded-lg font-medium">
                     {t.nav.start}
                     <ArrowRight className="w-4 h-4" />
                   </Link>
@@ -338,7 +338,7 @@ export default function Home() {
               
               <div className="mb-8">
                 <h3 className="text-xl font-semibold mb-2">{t.findFiles.popular}</h3>
-                <p className="text-sm text-muted-foreground">{t.findFiles.subtitle}</p>
+                <p className="text-base text-muted-foreground">{t.findFiles.subtitle}</p>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-8">
@@ -350,20 +350,20 @@ export default function Home() {
                     rel="noopener noreferrer"
                     className="group flex items-center justify-between p-4 rounded-xl border border-border hover:border-muted-foreground/50 hover:bg-muted/50 transition-all"
                   >
-                    <span className="text-sm font-medium">{site.name}</span>
+                    <span className="text-base font-medium">{site.name}</span>
                     <ExternalLink className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                   </a>
                 ))}
               </div>
 
               <div className="p-4 rounded-xl bg-muted/50 border border-border mb-6">
-                <p className="text-sm text-muted-foreground">
+                <p className="text-base text-muted-foreground">
                   <span className="font-medium text-foreground">{lang === 'TH' ? 'คำแนะนำ:' : 'Tip:'}</span> {t.findFiles.hint}
                 </p>
               </div>
 
               <div className="p-4 rounded-xl bg-warning/10 border border-warning/20">
-                <p className="text-sm text-warning">
+                <p className="text-base text-warning">
                   <span className="font-medium">{t.findFiles.licenseTitle}</span>
                   <br />
                   <span className="opacity-80">{t.findFiles.licenseDesc}</span>
@@ -392,9 +392,9 @@ export default function Home() {
             >
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-success/10 border border-success/20">
                 <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                <span className="text-xs font-medium text-success">Online</span>
+                <span className="text-sm font-medium text-success">Online</span>
               </div>
-              <span className="text-sm text-muted-foreground">{lang === 'TH' ? 'จัดส่งภายใน 48 ชม.' : 'Ships in 48 hours'}</span>
+              <span className="text-base text-muted-foreground">{lang === 'TH' ? 'จัดส่งภายใน 48 ชม.' : 'Ships in 48 hours'}</span>
             </motion.div>
 
             {/* Main Headline */}
@@ -419,7 +419,7 @@ export default function Home() {
                   </>
                 )}
               </h1>
-              <p className="text-lg md:text-xl text-muted-foreground max-w-2xl leading-relaxed">
+              <p className="text-xl md:text-xl text-muted-foreground max-w-2xl leading-relaxed">
                 {t.hero.desc}
               </p>
             </motion.div>
@@ -433,23 +433,23 @@ export default function Home() {
             >
               <Link 
                 href="/upload"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-foreground text-background rounded-xl font-medium text-lg hover:opacity-90 transition-all glow"
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-foreground text-background rounded-xl font-medium text-xl hover:opacity-90 transition-all glow"
               >
                 {t.hero.cta}
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <button 
                 onClick={() => setShowFindFiles(true)}
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-lg hover:bg-muted transition-colors"
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors"
               >
                 {t.hero.ctaSearch}
               </button>
               <Link href="/no-file" data-testid="cta-no-file"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-lg hover:bg-muted transition-colors">
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors">
                 ไม่มีไฟล์ 3D
               </Link>
             </motion.div>
-            <p className="-mt-12 mb-16 text-sm text-muted-foreground">
+            <p className="-mt-12 mb-16 text-base text-muted-foreground">
               สั่งไปแล้ว? <Link href="/track" className="underline hover:text-foreground" data-testid="cta-track">เช็กสถานะงาน</Link>
             </p>
 
@@ -462,15 +462,15 @@ export default function Home() {
             >
               <div className="text-center p-4 rounded-xl bg-card border border-border">
                 <div className="text-2xl md:text-3xl font-semibold mb-1">4.9</div>
-                <div className="text-xs text-muted-foreground">{lang === 'TH' ? 'คะแนนรีวิว' : 'Rating'}</div>
+                <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'คะแนนรีวิว' : 'Rating'}</div>
               </div>
               <div className="text-center p-4 rounded-xl bg-card border border-border">
                 <div className="text-2xl md:text-3xl font-semibold mb-1">5+</div>
-                <div className="text-xs text-muted-foreground">{lang === 'TH' ? 'ปีประสบการณ์' : 'Years'}</div>
+                <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'ปีประสบการณ์' : 'Years'}</div>
               </div>
               <div className="text-center p-4 rounded-xl bg-card border border-border">
                 <div className="text-2xl md:text-3xl font-semibold mb-1">1K+</div>
-                <div className="text-xs text-muted-foreground">{lang === 'TH' ? 'ลูกค้า' : 'Clients'}</div>
+                <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'ลูกค้า' : 'Clients'}</div>
               </div>
             </motion.div>
           </div>
@@ -483,7 +483,7 @@ export default function Home() {
               <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
                 {t.howItWorks.title}
               </h2>
-              <p className="text-muted-foreground text-lg">
+              <p className="text-muted-foreground text-xl">
                 {t.howItWorks.subtitle}
               </p>
             </div>
@@ -522,14 +522,14 @@ export default function Home() {
           <div className="max-w-7xl mx-auto">
             <div className="grid lg:grid-cols-2 gap-16 items-center">
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border text-xs font-medium mb-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-muted border border-border text-sm font-medium mb-6">
                   <Star className="w-3.5 h-3.5 fill-warning text-warning" />
                   {lang === 'TH' ? 'รีวิวจริงจาก Shopee' : 'Verified Shopee Reviews'}
                 </div>
                 <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
                   {t.shopee.title}
                 </h2>
-                <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
+                <p className="text-muted-foreground text-xl mb-8 leading-relaxed">
                   {t.shopee.desc}
                 </p>
                 <div className="flex flex-wrap gap-3">
@@ -537,7 +537,7 @@ export default function Home() {
                     href="https://shopee.co.th/shop/9883965" 
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#EE4D2D] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#EE4D2D] text-white rounded-lg text-base font-medium hover:opacity-90 transition-opacity"
                   >
                     {t.trust.shopeeCta}
                     <ExternalLink className="w-4 h-4" />
@@ -546,7 +546,7 @@ export default function Home() {
                     href="https://www.facebook.com/share/1JPnWMk3md/?mibextid=wwXIfr" 
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1877F2] text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1877F2] text-white rounded-lg text-base font-medium hover:opacity-90 transition-opacity"
                   >
                     {t.trust.facebookCta}
                     <ExternalLink className="w-4 h-4" />
@@ -574,7 +574,7 @@ export default function Home() {
               <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
                 {t.materials.title}
               </h2>
-              <p className="text-muted-foreground text-lg">
+              <p className="text-muted-foreground text-xl">
                 {t.materials.subtitle}
               </p>
             </div>
@@ -605,17 +605,17 @@ export default function Home() {
                   </div>
                   <div>
                     <h3 className="text-2xl font-semibold">{selectedMaterial.name}</h3>
-                    <p className="text-sm text-muted-foreground">{selectedMaterial.price}</p>
+                    <p className="text-base text-muted-foreground">{selectedMaterial.price}</p>
                   </div>
                 </div>
 
                 <div className="space-y-6 flex-1">
                   <div>
-                    <h4 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">{t.materials.details}</h4>
+                    <h4 className="text-sm uppercase tracking-widest text-muted-foreground mb-3">{t.materials.details}</h4>
                     <p className="text-muted-foreground leading-relaxed">{selectedMaterial.details}</p>
                   </div>
                   <div>
-                    <h4 className="text-xs uppercase tracking-widest text-muted-foreground mb-3">{t.materials.suitable}</h4>
+                    <h4 className="text-sm uppercase tracking-widest text-muted-foreground mb-3">{t.materials.suitable}</h4>
                     <p className="font-medium">{selectedMaterial.bestFor}</p>
                   </div>
                 </div>
@@ -641,7 +641,7 @@ export default function Home() {
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
               Showcase
             </h2>
-            <p className="text-muted-foreground text-lg">
+            <p className="text-muted-foreground text-xl">
               {lang === 'TH' ? 'ตัวอย่างผลงานที่ผ่านมา' : 'Recent projects from our production'}
             </p>
           </div>
@@ -681,7 +681,7 @@ export default function Home() {
             </p>
             <Link 
               href="/upload"
-              className="inline-flex items-center justify-center gap-3 px-10 py-5 bg-foreground text-background rounded-xl font-medium text-lg hover:opacity-90 transition-all glow"
+              className="inline-flex items-center justify-center gap-3 px-10 py-5 bg-foreground text-background rounded-xl font-medium text-xl hover:opacity-90 transition-all glow"
             >
               {t.nav.start}
               <ArrowRight className="w-5 h-5" />
@@ -696,19 +696,19 @@ export default function Home() {
           <div className="flex flex-col md:flex-row justify-between items-center gap-8">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-foreground rounded-lg flex items-center justify-center">
-                <span className="text-background font-bold text-sm">P3</span>
+                <span className="text-background font-bold text-base">P3</span>
               </div>
               <span className="font-semibold tracking-tight">PB3D Hub</span>
             </div>
 
-            <div className="flex flex-wrap justify-center gap-6 text-sm text-muted-foreground">
+            <div className="flex flex-wrap justify-center gap-6 text-base text-muted-foreground">
               <a href="https://shopee.co.th/shop/9883965" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Shopee</a>
               <a href="https://www.facebook.com/share/1JPnWMk3md/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Facebook</a>
               <a href="https://lin.ee/R8Vd7q5" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">LINE</a>
               <Link href="/admin" className="hover:text-foreground transition-colors">Admin</Link>
             </div>
 
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               © {new Date().getFullYear()} PB3D Hub. All rights reserved.
             </p>
           </div>
@@ -720,7 +720,7 @@ export default function Home() {
         href="https://lin.ee/R8Vd7q5" 
         target="_blank" 
         rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 bg-[#00B900] text-white rounded-full font-medium text-sm shadow-lg hover:scale-105 active:scale-95 transition-transform"
+        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 bg-[#00B900] text-white rounded-full font-medium text-base shadow-lg hover:scale-105 active:scale-95 transition-transform"
       >
         <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current">
           <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>

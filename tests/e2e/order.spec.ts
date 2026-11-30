@@ -161,18 +161,19 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await qtyRow.locator("button").last().click()
     await expect(qtyRow.getByText("2", { exact: true })).toBeVisible()
     // add-ons: sanding + rush → itemised live quote
-    await page.getByTestId("addon-sanding").check()
+    // sanding / painting are switched off by default
+    await expect(page.getByTestId("addon-sanding")).toHaveCount(0)
+    await expect(page.getByTestId("addon-painting")).toHaveCount(0)
     await page.getByTestId("addon-rush").check()
     const live = page.getByTestId("live-items")
-    await expect(live).toContainText("ขัดผิว")
     await expect(live).toContainText("งานด่วน")
     await expect(page.getByTestId("expected-date")).toContainText("คาดว่าได้รับ")
-    await expect(liveQuote(page)).toHaveText(baht(quoteFor({ material: "PETG", quantity: 2, sanding: true, rush: true }).total))
+    await expect(liveQuote(page)).toHaveText(baht(quoteFor({ material: "PETG", quantity: 2, rush: true }).total))
 
     await page.getByRole("button", { name: /ถัดไป/ }).click()
     await expect(page.getByRole("heading", { name: "จัดส่ง & ยืนยัน" })).toBeVisible()
     await page.getByRole("button", { name: /ส่งไปรษณีย์/ }).click()
-    const q = quoteFor({ material: "PETG", quantity: 2, sanding: true, rush: true, shipping: "postal" })
+    const q = quoteFor({ material: "PETG", quantity: 2, rush: true, shipping: "postal" })
     await expect(page.getByText(baht(q.total))).toBeVisible()
     await page.getByRole("button", { name: /ย้อนกลับ/ }).click()
     await expect(page.getByRole("button", { name: /ถัดไป/ })).toBeVisible()
@@ -183,7 +184,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await expect(page).toHaveURL(/\/quote$/)
     await expect(page.getByRole("heading", { name: "ใบเสนอราคา" })).toBeVisible()
     const items = page.getByTestId("quote-items")
-    for (const t of ["ค่าพิมพ์ PETG", "ขัดผิว", "งานด่วน", "ค่าจัดส่ง"]) await expect(items).toContainText(t)
+    for (const t of ["ค่าพิมพ์ PETG", "งานด่วน", "ค่าจัดส่ง"]) await expect(items).toContainText(t)
     await expect(page.getByTestId("quote-total")).toHaveText(baht(q.total))
     await expect(page.getByTestId("quote-sentence")).toContainText(`= ${q.total.toLocaleString()} บาท`)
     await expect(page.getByTestId("quote-expected-date")).toContainText("คาดว่าได้รับ")
@@ -211,12 +212,12 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     const orderId = page.url().split("/").pop()!
     await expect(page.getByTestId("awaiting-review")).toBeVisible()
     await expect(page.getByTestId("payment")).toHaveCount(0)
-    await expect(page.getByTestId("status-items")).toContainText("ขัดผิว")
+    await expect(page.getByTestId("status-items")).toContainText("งานด่วน")
     await expect(page.getByTestId("status-expected-date")).toContainText("งานด่วน")
 
     // order summary: details + name + masked phone, never the full phone or address
     const summary = page.getByTestId("order-summary")
-    for (const t of ["ทดสอบ ระบบ", "081-xxx-5678", "cube60.stl", "PETG · ดำ", "2 ชิ้น", "15% · 0.40 mm", "ขัดผิว", "จัดส่งพัสดุ"])
+    for (const t of ["ทดสอบ ระบบ", "081-xxx-5678", "cube60.stl", "PETG · ดำ", "2 ชิ้น", "15% · 0.40 mm", "จัดส่งพัสดุ"])
       await expect(summary).toContainText(t)
     await expect(summary).not.toContainText("0812345678")
     await expect(summary).not.toContainText("ถนนทดสอบ")
@@ -235,7 +236,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     expect(stored["ราคาประมาณการ (บาท)"]).toBe(q.total)
     expect(stored["การรับสินค้า"]).toBe("postal")
     expect(stored["งานด่วน"]).toBe(true)
-    expect(JSON.parse(stored["รายการราคา"]).map((i: any) => i.label)).toContain("ขัดผิว")
+    expect(JSON.parse(stored["รายการราคา"]).map((i: any) => i.key)).toContain("rush")
     expect(stored["สลิป (Drive file ID)"]).toBe("")
 
     // ── the shop confirms the price → payment opens ──
