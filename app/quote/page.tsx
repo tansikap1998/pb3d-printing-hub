@@ -38,7 +38,7 @@ function InputField({ label, icon: Icon, type = 'text', value, onChange, placeho
   return (
     <div>
       {/* Normal case label — easier to read */}
-      <label className={`text-sm font-medium mb-2 block transition-colors ${focused ? 'text-blue-400' : 'text-foreground/55'}`}>
+      <label className={`text-base font-medium mb-2 block transition-colors ${focused ? 'text-blue-400' : 'text-foreground/55'}`}>
         {label}{required && <span className="text-blue-400/60 ml-1">*</span>}
       </label>
       <div className={`relative flex items-center border rounded-2xl transition-all duration-200
@@ -53,7 +53,7 @@ function InputField({ label, icon: Icon, type = 'text', value, onChange, placeho
           onChange={e => onChange(e.target.value)}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           placeholder={placeholder}
-          className="w-full bg-transparent pl-11 pr-10 py-4 text-sm text-foreground placeholder:text-foreground/20 outline-none" />
+          className="w-full bg-transparent pl-11 pr-10 py-4 text-base text-foreground placeholder:text-foreground/20 outline-none" />
         {filled && (
           <div className="absolute right-3.5 w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
             <CheckCircle2 size={11} className="text-emerald-400" />
@@ -70,7 +70,7 @@ function TextareaField({ label, icon: Icon, value, onChange, placeholder, requir
   const [focused, setFocused] = useState(false)
   return (
     <div>
-      <label className={`text-sm font-medium mb-2 block transition-colors ${focused ? 'text-blue-400' : 'text-foreground/55'}`}>
+      <label className={`text-base font-medium mb-2 block transition-colors ${focused ? 'text-blue-400' : 'text-foreground/55'}`}>
         {label}{required && <span className="text-blue-400/50 ml-1">*</span>}
       </label>
       <div className={`relative border rounded-2xl transition-all duration-200
@@ -85,7 +85,7 @@ function TextareaField({ label, icon: Icon, value, onChange, placeholder, requir
           onChange={e => onChange(e.target.value)}
           onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           placeholder={placeholder}
-          className="w-full bg-transparent pl-11 pr-4 py-4 text-sm text-foreground placeholder:text-foreground/20 outline-none resize-none" />
+          className="w-full bg-transparent pl-11 pr-4 py-4 text-base text-foreground placeholder:text-foreground/20 outline-none resize-none" />
       </div>
     </div>
   )
@@ -236,18 +236,18 @@ export default function QuotePage() {
 
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 h-16 px-6 md:px-10 flex items-center justify-between bg-background/85 backdrop-blur-xl border-b border-foreground/[0.06]">
-        <Link href="/upload" className="flex items-center gap-2 text-sm text-foreground/40 hover:text-foreground/80 transition-colors">
-          <ChevronLeft size={15} /> Back
+        <Link href="/upload" className="flex items-center gap-2 text-base text-foreground/40 hover:text-foreground/80 transition-colors">
+          <ChevronLeft size={15} /> กลับไปแก้ไข
         </Link>
         <Link href="/" className="font-header text-xl tracking-tighter uppercase">
           PB3D<span className="text-foreground/15">HUB</span>
         </Link>
-        <div className="hidden md:flex items-center gap-2 text-xs text-foreground/30">
-          <span className="flex items-center gap-1.5"><CheckCircle2 size={10} className="text-emerald-400/70" />Upload</span>
+        <div className="hidden md:flex items-center gap-2 text-sm text-foreground/30">
+          <span className="flex items-center gap-1.5"><CheckCircle2 size={10} className="text-emerald-400/70" />อัปโหลด</span>
           <span className="text-foreground/10 mx-1">›</span>
-          <span className="text-blue-400 flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />Quote</span>
+          <span className="text-blue-400 flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />ใบเสนอราคา</span>
           <span className="text-foreground/10 mx-1">›</span>
-          <span>Checkout</span>
+          <span>ชำระเงิน</span>
           <ThemeToggle className="ml-3" />
         </div>
         <ThemeToggle className="md:hidden" />
@@ -257,16 +257,16 @@ export default function QuotePage() {
 
         <div className="py-8">
           <h1 className="font-semibold tracking-tight text-[clamp(1.8rem,5vw,3rem)] leading-[1.1]">ใบเสนอราคา</h1>
-          <p className="text-foreground/40 text-sm mt-2">
+          <p className="text-foreground/40 text-base mt-2">
             เลขที่ {quoteNo} · ราคานี้เป็นราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนให้ชำระเงิน
           </p>
           <div className="flex flex-wrap gap-2 mt-4">
             <button onClick={() => window.print()} data-testid="download-pdf"
-              className="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-xl border border-foreground/15 hover:bg-foreground/5">
+              className="inline-flex items-center gap-2 text-base px-4 py-2 rounded-xl border border-foreground/15 hover:bg-foreground/5">
               <Download size={14} /> ดาวน์โหลด PDF / พิมพ์ใบเสนอราคา
             </button>
             {quote && (
-              <span className="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-500" data-testid="quote-expected-date">
+              <span className="inline-flex items-center gap-2 text-base px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-500" data-testid="quote-expected-date">
                 <CalendarDays size={14} /> คาดว่าได้รับ {thaiDate(quote.expectedDate)}{quote.rushApplied ? ' (งานด่วน)' : ''}
               </span>
             )}
@@ -280,8 +280,8 @@ export default function QuotePage() {
 
             {/* Parts list */}
             <section className="space-y-3">
-              <p className="text-sm font-medium text-foreground/40 flex items-center gap-2">
-                <Package size={14} /> Parts · {models.length} {models.length === 1 ? 'file' : 'files'} · {totalQty} pcs
+              <p className="text-base font-medium text-foreground/40 flex items-center gap-2">
+                <Package size={14} /> ชิ้นงาน · {models.length} ไฟล์ · {totalQty} ชิ้น
               </p>
               <div className="space-y-2">
                 {models.map((model: any) => {
@@ -293,15 +293,15 @@ export default function QuotePage() {
                         <FileText size={16} style={{ color: col, opacity: 0.8 }} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-sm truncate mb-1">{model.name}</p>
+                        <p className="font-medium text-base truncate mb-1">{model.name}</p>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-medium px-2 py-0.5 rounded-full border"
+                          <span className="text-sm font-medium px-2 py-0.5 rounded-full border"
                             style={{ color: col, borderColor: `${col}35`, background: `${col}12` }}>
                             {model.material}
                           </span>
-                          <span className="text-xs text-foreground/35">{(model.colors ?? [model.colorId]).join(' + ')}</span>
+                          <span className="text-sm text-foreground/35">{(model.colors ?? [model.colorId]).join(' + ')}</span>
                           {model.dimensions?.x > 0 && (
-                            <span className="text-xs text-foreground/25">
+                            <span className="text-sm text-foreground/25">
                               {model.dimensions.x.toFixed(0)}×{model.dimensions.y.toFixed(0)}×{model.dimensions.z.toFixed(0)} mm
                             </span>
                           )}
@@ -309,9 +309,9 @@ export default function QuotePage() {
                       </div>
                       <div className="shrink-0 text-right">
                         <div className="bg-foreground/8 border border-foreground/12 rounded-xl px-3 py-1.5">
-                          <p className="font-header text-sm">×{model.quantity}</p>
+                          <p className="font-header text-base">×{model.quantity}</p>
                         </div>
-                        <p className="text-xs text-foreground/30 mt-1">{(model.meshVolumeCm3 ?? model.originalVolumeCm3 ?? model.volumeCm3 ?? 0).toFixed(1)} cm³</p>
+                        <p className="text-sm text-foreground/30 mt-1">{(model.meshVolumeCm3 ?? model.originalVolumeCm3 ?? model.volumeCm3 ?? 0).toFixed(1)} cm³</p>
                       </div>
                     </div>
                   )
@@ -322,14 +322,14 @@ export default function QuotePage() {
             {/* Print specs — larger values, readable labels */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { icon: Clock,  label: 'Print Time', value: printDisplay },
-                { icon: Weight, label: 'Weight',     value: `${weightG?.toFixed(0)}g` },
-                { icon: Layers, label: 'Resolution', value: layerLabel(layerHeight) },
+                { icon: Clock,  label: 'เวลาพิมพ์', value: printDisplay },
+                { icon: Weight, label: 'น้ำหนัก',     value: `${weightG?.toFixed(0)}g` },
+                { icon: Layers, label: 'ความละเอียด', value: layerLabel(layerHeight) },
               ].map(s => (
                 <div key={s.label} className="bg-foreground/[0.03] border border-foreground/10 rounded-2xl p-4 text-center">
                   <s.icon size={15} className="mx-auto mb-2.5 text-foreground/30" />
-                  <p className="font-header text-sm tracking-tight leading-tight">{s.value}</p>
-                  <p className="text-xs text-foreground/35 mt-1">{s.label}</p>
+                  <p className="font-header text-base tracking-tight leading-tight">{s.value}</p>
+                  <p className="text-sm text-foreground/35 mt-1">{s.label}</p>
                 </div>
               ))}
             </div>
@@ -337,12 +337,12 @@ export default function QuotePage() {
             {/* Itemised quote (all screens) */}
             {quote && (
               <section className="bg-foreground/[0.03] border border-foreground/10 rounded-3xl p-5 space-y-2" data-testid="quote-items">
-                <p className="text-sm font-medium text-foreground/50">รายการราคา</p>
+                <p className="text-base font-medium text-foreground/50">รายการราคา</p>
                 {quote.items.map(it => (
-                  <div key={it.key} className="flex justify-between gap-4 text-sm py-1.5 border-b border-foreground/8">
+                  <div key={it.key} className="flex justify-between gap-4 text-base py-1.5 border-b border-foreground/8">
                     <div className="min-w-0">
                       <p className="font-medium">{it.label}</p>
-                      <p className="text-xs text-foreground/45">{it.detail}</p>
+                      <p className="text-sm text-foreground/45">{it.detail}</p>
                     </div>
                     <span className="font-semibold shrink-0">฿{it.amount.toLocaleString()}</span>
                   </div>
@@ -350,22 +350,22 @@ export default function QuotePage() {
                 <div className="flex justify-between pt-1 font-semibold">
                   <span>รวม (ประมาณการ)</span><span data-testid="quote-total">฿{quote.total.toLocaleString()}</span>
                 </div>
-                <p className="text-xs text-foreground/45" data-testid="quote-sentence">{quoteSentence(quote)}</p>
+                <p className="text-sm text-foreground/45" data-testid="quote-sentence">{quoteSentence(quote)}</p>
               </section>
             )}
 
             {/* Mobile price card */}
             <div className="lg:hidden bg-foreground/[0.03] border border-foreground/10 rounded-3xl p-6 space-y-3">
-              <p className="text-sm font-medium text-foreground/40">Order Total</p>
+              <p className="text-base font-medium text-foreground/50">ยอดรวม (ประมาณการ)</p>
               <p className="font-header text-5xl tracking-tighter">฿{totalPrice?.toLocaleString()}</p>
-              <div className="space-y-2 pt-3 border-t border-foreground/10 text-sm">
+              <div className="space-y-2 pt-3 border-t border-foreground/10 text-base">
                 <div className="flex justify-between text-foreground/50">
-                  <span>Subtotal</span><span className="text-foreground font-medium">฿{subtotal?.toLocaleString()}</span>
+                  <span>ค่างาน</span><span className="text-foreground font-medium">฿{subtotal?.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-foreground/50">
-                  <span>Shipping</span>
+                  <span>ค่าจัดส่ง</span>
                   <span className={shippingCost === 0 ? 'text-emerald-400 font-medium' : 'text-foreground font-medium'}>
-                    {shippingCost === 0 ? 'Free (Pickup)' : `฿${shippingCost}`}
+                    {shippingCost === 0 ? 'ฟรี (รับที่ร้าน)' : `฿${shippingCost}`}
                   </span>
                 </div>
               </div>
@@ -373,19 +373,19 @@ export default function QuotePage() {
 
             {/* Shipping form */}
             <section className="space-y-4 pt-4 border-t border-foreground/8">
-              <p className="text-sm font-medium text-foreground/40 flex items-center gap-2">
-                <Truck size={14} /> Shipping Details
+              <p className="text-base font-medium text-foreground/40 flex items-center gap-2">
+                <Truck size={14} /> ข้อมูลผู้สั่ง
               </p>
               <div className="bg-foreground/[0.02] border border-foreground/10 rounded-3xl p-5 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField label="Full Name" icon={User} value={customer.name}
-                    onChange={v => setCustomer(p => ({ ...p, name: v }))} placeholder="John Doe" required />
-                  <InputField label="Phone" icon={Phone} type="tel" value={customer.phone}
+                  <InputField label="ชื่อ-นามสกุล" icon={User} value={customer.name}
+                    onChange={v => setCustomer(p => ({ ...p, name: v }))} placeholder="เช่น สมชาย ใจดี" required />
+                  <InputField label="เบอร์โทร" icon={Phone} type="tel" value={customer.phone}
                     onChange={v => setCustomer(p => ({ ...p, phone: v }))} placeholder="08x-xxx-xxxx" required />
                 </div>
                 <InputField label="อีเมล (รับแจ้งสถานะงานและเลขพัสดุ)" icon={Mail} type="email" value={customer.email}
-                  onChange={v => setCustomer(p => ({ ...p, email: v }))} placeholder="john@example.com" />
-                <p className="text-xs text-foreground/45 -mt-2" data-testid="email-hint">
+                  onChange={v => setCustomer(p => ({ ...p, email: v }))} placeholder="เช่น name@gmail.com" />
+                <p className="text-sm text-foreground/45 -mt-2" data-testid="email-hint">
                   ไม่บังคับ แต่แนะนำ: ร้านจะส่งอีเมลทุกครั้งที่สถานะเปลี่ยน ทั้งยืนยันราคา เริ่มพิมพ์ และเลขพัสดุ
                   ถ้าไม่ใส่ เช็กสถานะได้ที่หน้า <a href="/track" className="underline">เช็กสถานะงาน</a> ด้วยเลขคำสั่งซื้อและเบอร์โทร
                 </p>
@@ -400,13 +400,13 @@ export default function QuotePage() {
             {notice && (
               <div role="status" className="flex items-center gap-3 px-4 py-3.5 bg-emerald-500/8 border border-emerald-500/25 rounded-2xl">
                 <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
-                <p className="text-sm text-emerald-400">{notice}</p>
+                <p className="text-base text-emerald-400">{notice}</p>
               </div>
             )}
             {error && (
               <div className="flex items-center gap-3 px-4 py-3.5 bg-red-500/8 border border-red-500/25 rounded-2xl">
                 <AlertCircle size={15} className="text-red-400 shrink-0" />
-                <p className="text-sm text-red-400">{error}</p>
+                <p className="text-base text-red-400">{error}</p>
               </div>
             )}
           </div>
@@ -417,20 +417,20 @@ export default function QuotePage() {
             {/* Price card */}
             <div className="bg-foreground text-background rounded-3xl p-7 shadow-2xl space-y-5">
               <div>
-                <p className="text-xs font-medium text-background/40 mb-3 tracking-wide">Order Total</p>
+                <p className="text-sm font-medium text-background/40 mb-3 tracking-wide">ยอดรวม (ประมาณการ)</p>
                 <p className="font-header text-6xl tracking-tighter leading-none">฿{totalPrice?.toLocaleString()}</p>
               </div>
 
               {/* Cost breakdown with bars — 4px height */}
               <div className="space-y-3 pt-4 border-t border-background/8">
-                <p className="text-xs font-medium text-background/40 flex items-center gap-1.5">
-                  <BarChart3 size={12} /> Cost Breakdown
+                <p className="text-sm font-medium text-background/40 flex items-center gap-1.5">
+                  <BarChart3 size={12} /> รายการราคา
                 </p>
                 {breakdown.map(item => (
                   <div key={item.label}>
                     <div className="flex justify-between items-center mb-1.5" title={(item as any).detail}>
-                      <span className="text-sm text-background/60">{item.label}</span>
-                      <span className="font-header text-sm text-background">฿{item.value.toLocaleString()}</span>
+                      <span className="text-base text-background/60">{item.label}</span>
+                      <span className="font-header text-base text-background">฿{item.value.toLocaleString()}</span>
                     </div>
                     <div className="h-1.5 bg-background/8 rounded-full overflow-hidden">
                       <div className="h-full rounded-full transition-all duration-700"
@@ -444,75 +444,75 @@ export default function QuotePage() {
               <div className="space-y-2 pt-4 border-t border-background/8">
                 {models.map((model: any) => (
                   <div key={model.id} className="flex items-center justify-between">
-                    <span className="text-sm text-background/40 truncate max-w-[60%]">{model.name} ×{model.quantity}</span>
-                    <span className="text-sm font-medium text-background/60">{model.material}</span>
+                    <span className="text-base text-background/40 truncate max-w-[60%]">{model.name} ×{model.quantity}</span>
+                    <span className="text-base font-medium text-background/60">{model.material}</span>
                   </div>
                 ))}
                 <div className="flex justify-between pt-2 border-t border-background/8">
-                  <span className="text-sm text-background/40">Subtotal</span>
-                  <span className="font-header text-sm">฿{subtotal?.toLocaleString()}</span>
+                  <span className="text-base text-background/40">ค่างาน</span>
+                  <span className="font-header text-base">฿{subtotal?.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-background/40 flex items-center gap-1.5">
+                  <span className="text-base text-background/40 flex items-center gap-1.5">
                     {shippingCost === 0 ? <Store size={12} /> : <Truck size={12} />} Shipping
                   </span>
-                  <span className={`font-header text-sm ${shippingCost === 0 ? 'text-emerald-600' : ''}`}>
-                    {shippingCost === 0 ? 'Free' : `฿${shippingCost}`}
+                  <span className={`font-header text-base ${shippingCost === 0 ? 'text-emerald-600' : ''}`}>
+                    {shippingCost === 0 ? 'ฟรี' : `฿${shippingCost}`}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-background/40">Weight</span>
-                  <span className="font-header text-sm">{weightG?.toFixed(1)}g</span>
+                  <span className="text-base text-background/40">น้ำหนัก</span>
+                  <span className="font-header text-base">{weightG?.toFixed(1)}g</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-background/40">Print Time</span>
-                  <span className="font-header text-sm">{printDisplay}</span>
+                  <span className="text-base text-background/40">เวลาพิมพ์</span>
+                  <span className="font-header text-base">{printDisplay}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-sm text-background/40">Infill</span>
-                  <span className="font-header text-sm">{infill}%</span>
+                  <span className="text-base text-background/40">ความทึบ (Infill)</span>
+                  <span className="font-header text-base">{infill}%</span>
                 </div>
               </div>
 
               {/* CTA */}
               <button onClick={handleSendToLine} data-testid="send-to-line"
-                className="w-full py-3 rounded-2xl border border-emerald-500/40 text-emerald-600 text-sm font-medium hover:bg-emerald-500/10 transition-colors flex items-center justify-center gap-2">
+                className="w-full py-3 rounded-2xl border border-emerald-500/40 text-emerald-600 text-base font-medium hover:bg-emerald-500/10 transition-colors flex items-center justify-center gap-2">
                 <MessageCircle size={15} /> ส่งใบเสนอราคาเข้า LINE
               </button>
               <button onClick={handleConfirm} disabled={!isValid || loading}
-                className="w-full py-5 rounded-2xl bg-background text-foreground font-header text-base uppercase tracking-[0.15em] transition-all disabled:opacity-25 hover:bg-background/80 active:scale-[0.98] flex items-center justify-center gap-3 shadow-xl">
+                className="w-full py-5 rounded-2xl bg-background text-foreground font-header text-lg uppercase tracking-[0.15em] transition-all disabled:opacity-25 hover:bg-background/80 active:scale-[0.98] flex items-center justify-center gap-3 shadow-xl">
                 {loading
                   ? <><Loader2 size={17} className="animate-spin" />Processing…</>
                   : <><Zap size={17} />ส่งให้ร้านตรวจไฟล์</>
                 }
               </button>
               {!isValid && (
-                <p className="text-center text-xs text-background/35">Complete required fields to continue</p>
+                <p className="text-center text-sm text-background/35">กรอกชื่อและเบอร์โทรเพื่อส่งให้ร้าน</p>
               )}
             </div>
 
             {/* Trust badges — improved contrast */}
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { icon: Shield,       label: 'Secure',   desc: 'Encrypted checkout' },
-                { icon: Truck,        label: 'Tracked',  desc: 'Real-time updates'  },
-                { icon: CheckCircle2, label: 'QC Check', desc: 'Quality verified'   },
-                { icon: ArrowRight,   label: 'Fast',     desc: quote ? `ได้รับ ${thaiDate(quote.expectedDate)}` : '3–7 business days' },
+                { icon: Shield,       label: 'ปลอดภัย',   desc: 'ข้อมูลเข้ารหัส' },
+                { icon: Truck,        label: 'ติดตามได้',  desc: 'แจ้งสถานะทุกขั้น'  },
+                { icon: CheckCircle2, label: 'ตรวจงาน', desc: 'เช็กคุณภาพก่อนส่ง'   },
+                { icon: ArrowRight,   label: 'ได้งานเร็ว',     desc: quote ? `ได้รับ ${thaiDate(quote.expectedDate)}` : '3–7 business days' },
               ].map(b => (
                 <div key={b.label} className="flex items-center gap-2.5 p-3 rounded-2xl bg-foreground/[0.03] border border-foreground/10">
                   <div className="w-8 h-8 rounded-lg bg-foreground/8 border border-foreground/12 flex items-center justify-center shrink-0">
                     <b.icon size={14} className="text-foreground/50" />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-foreground/70 leading-none">{b.label}</p>
-                    <p className="text-xs text-foreground/35 mt-0.5">{b.desc}</p>
+                    <p className="text-base font-medium text-foreground/70 leading-none">{b.label}</p>
+                    <p className="text-sm text-foreground/35 mt-0.5">{b.desc}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <p className="text-center text-xs text-foreground/20 px-4">
-              By placing an order you agree to our terms & privacy policy
+            <p className="text-center text-sm text-foreground/20 px-4">
+              การส่งคำสั่งซื้อถือว่ายอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว
             </p>
           </div>
         </div>
@@ -522,7 +522,7 @@ export default function QuotePage() {
       <div className="fixed bottom-0 left-0 right-0 lg:hidden z-[100] bg-background/95 backdrop-blur-xl border-t border-foreground/10 px-4 py-4">
         <div className="flex items-center gap-4 max-w-lg mx-auto">
           <div>
-            <p className="text-xs text-foreground/30 mb-0.5">Total</p>
+            <p className="text-sm text-foreground/30 mb-0.5">ยอดรวม</p>
             <p className="font-header text-2xl tracking-tighter">฿{totalPrice?.toLocaleString()}</p>
           </div>
           <button onClick={handleSendToLine} aria-label="ส่งใบเสนอราคาเข้า LINE"
@@ -530,7 +530,7 @@ export default function QuotePage() {
             <MessageCircle size={18} />
           </button>
           <button onClick={handleConfirm} disabled={!isValid || loading}
-            className="flex-1 py-4 rounded-2xl font-header text-sm uppercase tracking-[0.15em] transition-all disabled:opacity-30 flex items-center justify-center gap-2 bg-foreground text-background shadow-2xl active:scale-[0.98]">
+            className="flex-1 py-4 rounded-2xl font-header text-base uppercase tracking-[0.15em] transition-all disabled:opacity-30 flex items-center justify-center gap-2 bg-foreground text-background shadow-2xl active:scale-[0.98]">
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Zap size={14} />}
             {loading ? 'Processing…' : isValid ? 'ส่งให้ร้านตรวจ →' : 'กรอกข้อมูลให้ครบ'}
           </button>

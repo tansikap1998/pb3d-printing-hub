@@ -46,7 +46,7 @@ const T = {
 const MATERIAL_DOTS: Record<string, string> = {
   PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', CarbonFiber: '#94a3b8',
 }
-const INFILL_LABELS: Record<number, string> = { 10: 'เบา', 15: 'มาตรฐาน (แนะนำ)', 20: 'มาตรฐาน', 25: 'แข็งแรง', 30: 'แข็งแรง', 50: 'แข็งแรงมาก', 80: 'แข็งมาก', 100: 'ตัน 100%' }
+const INFILL_LABELS: Record<number, string> = { 10: 'เบา', 15: 'มาตรฐาน ★', 20: 'มาตรฐาน', 25: 'แข็งแรง', 30: 'แข็งแรง', 50: 'แข็งแรงมาก', 80: 'แข็งมาก', 100: 'ตัน 100%' }
 
 const MATERIALS: { id: Material; label: string; hint: string; dot: string }[] = [
   { id: 'PLA',         label: 'PLA',          hint: 'โปรโตไทป์',    dot: '#3b82f6' },
@@ -601,15 +601,15 @@ export default function WizardPage() {
       {/* ── Top bar ── */}
       <header className="flex items-center justify-between px-6 py-4 sticky top-0 z-50"
         style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
-        <Link href="/" className="text-lg font-semibold tracking-tight select-none">
+        <Link href="/" className="text-xl font-semibold tracking-tight select-none">
           PB3D<span style={{ color: T.accent }}>HUB</span>
         </Link>
         <div className="flex items-center gap-3">
-          <Link href="/no-file" className="hidden sm:inline text-sm hover:opacity-60" style={{ color: T.muted }}>ไม่มีไฟล์ 3D?</Link>
+          <Link href="/no-file" className="hidden sm:inline text-base hover:opacity-60" style={{ color: T.muted }}>ไม่มีไฟล์ 3D?</Link>
           <a href={cfg.contact.lineUrl || 'https://lin.ee/R8Vd7q5'} target="_blank" rel="noopener noreferrer"
-            className="text-sm font-medium px-3 py-1.5 rounded-lg" style={{ background: '#06C755', color: '#fff' }}>ทัก LINE</a>
+            className="text-base font-medium px-3 py-1.5 rounded-lg" style={{ background: '#06C755', color: '#fff' }}>ทัก LINE</a>
           <ThemeToggle />
-          <Link href="/" className="flex items-center gap-1.5 text-sm hover:opacity-60 transition-opacity"
+          <Link href="/" className="flex items-center gap-1.5 text-base hover:opacity-60 transition-opacity"
             style={{ color: T.muted }}>
             <X size={14} /> ออก
           </Link>
@@ -625,11 +625,11 @@ export default function WizardPage() {
               <div key={n} className="flex items-center" style={{ flex: i < STEPS.length - 1 ? 1 : 'none' }}>
                 <button onClick={() => goToStep(n)} className="flex items-center gap-2.5 wb-btn"
                   style={{ opacity: n <= maxStep ? 1 : 0.35, cursor: n <= maxStep ? 'pointer' : 'default' }}>
-                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center text-sm font-semibold shrink-0"
                     style={{ background: done ? T.green : curr ? T.accent : T.surface2, color: '#fff' }}>
                     {done ? <Check size={13} strokeWidth={2.5} /> : n}
                   </div>
-                  <span className="text-sm hidden sm:block"
+                  <span className="text-base hidden sm:block"
                     style={{ color: curr ? T.text : T.muted, fontWeight: curr ? 500 : 400 }}>
                     {label}
                   </span>
@@ -657,7 +657,7 @@ export default function WizardPage() {
                 {primary && !primary.uploading && !primary.error && (primary.url || primary.previewUrl) ? (
                   <>
                     <PreviewBoundary key={`main-${envFailed}`} onError={() => setEnvFailed(true)}
-                      fallback={<div className="absolute inset-0 flex items-center justify-center text-xs" style={{ color: T.muted }}>ไม่สามารถแสดงตัวอย่าง 3D ได้ — ยังสั่งพิมพ์ได้ตามปกติ</div>}>
+                      fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: T.muted }}>ไม่สามารถแสดงตัวอย่าง 3D ได้ — ยังสั่งพิมพ์ได้ตามปกติ</div>}>
                     <Canvas shadows camera={{ position: [120, 100, 120], fov: 40 }}>
                       {envFailed && <FallbackLights />}
                       <Suspense fallback={null}>
@@ -694,7 +694,7 @@ export default function WizardPage() {
                       {[['X', '#ef4444'], ['Y', '#22c55e'], ['Z', '#3b82f6']].map(([ax, col]) => (
                         <div key={ax} className="flex items-center gap-1.5">
                           <div className="w-3 h-0.5 rounded-full" style={{ background: col }} />
-                          <span className="text-2xs font-bold" style={{ color: col }}>{ax}</span>
+                          <span className="text-xs font-bold" style={{ color: col }}>{ax}</span>
                         </div>
                       ))}
                     </div>
@@ -702,10 +702,10 @@ export default function WizardPage() {
                     {/* Bottom info bar */}
                     <div className="absolute bottom-0 left-0 right-0 px-4 py-2.5 flex items-center justify-between"
                       style={{ background: T.overlay, backdropFilter: 'blur(8px)' }}>
-                      <p className="text-xs font-medium truncate max-w-[60%]" style={{ color: T.muted }}>
+                      <p className="text-sm font-medium truncate max-w-[60%]" style={{ color: T.muted }}>
                         {primary.name}
                       </p>
-                      <p className="text-xs font-semibold" style={{ color: T.accent }}>
+                      <p className="text-sm font-semibold" style={{ color: T.accent }}>
                         {customDims.x.toFixed(1)} × {customDims.y.toFixed(1)} × {customDims.z.toFixed(1)} mm
                       </p>
                     </div>
@@ -715,7 +715,7 @@ export default function WizardPage() {
                       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-4 py-2.5 rounded-xl flex items-center gap-2"
                         style={{ background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.4)' }}>
                         <AlertTriangle size={14} style={{ color: '#f59e0b' }} />
-                        <p className="text-xs font-semibold" style={{ color: '#f59e0b' }}>
+                        <p className="text-sm font-semibold" style={{ color: '#f59e0b' }}>
                           เกินขนาด Build Volume {BUILD_MAX.x}×{BUILD_MAX.y}×{BUILD_MAX.z} mm
                         </p>
                       </div>
@@ -728,7 +728,7 @@ export default function WizardPage() {
                         <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
                           <path d="M7 1v5M7 8v5M1 7h5M8 7h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
                         </svg>
-                        <span className="text-xs font-semibold" style={{ color: T.accent }}>
+                        <span className="text-sm font-semibold" style={{ color: T.accent }}>
                           แบ่งอัตโนมัติ {primary.subPieces.length} ชิ้น
                         </span>
                       </div>
@@ -737,7 +737,7 @@ export default function WizardPage() {
                 ) : primary?.uploading ? (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                     <Loader2 size={32} className="animate-spin" style={{ color: T.accent }} />
-                    <p className="text-sm" style={{ color: T.muted }}>กำลังวิเคราะห์โมเดล…</p>
+                    <p className="text-base" style={{ color: T.muted }}>กำลังวิเคราะห์โมเดล…</p>
                   </div>
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -746,7 +746,7 @@ export default function WizardPage() {
                       <path d="M36 8 L64 22 L64 50 L36 64 L8 50 L8 22 Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
                       <path d="M36 8 L36 36 M64 22 L36 36 M8 22 L36 36 M36 36 L36 64" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3"/>
                     </svg>
-                    <p className="text-sm" style={{ color: T.muted }}>อัปโหลดไฟล์เพื่อดูตัวอย่างโมเดล</p>
+                    <p className="text-base" style={{ color: T.muted }}>อัปโหลดไฟล์เพื่อดูตัวอย่างโมเดล</p>
                   </div>
                 )}
               </div>
@@ -795,12 +795,12 @@ export default function WizardPage() {
                             </PreviewBoundary>
                           ) : null}
                         </div>
-                        <p className="text-2xs font-semibold leading-tight truncate w-full"
+                        <p className="text-xs font-semibold leading-tight truncate w-full"
                           style={{ color: isSel ? T.accent : T.text }}>
                           {model.name}
                         </p>
                         {!model.uploading && !model.error && (
-                          <p className="text-2xs leading-tight" style={{ color: T.muted }}>
+                          <p className="text-xs leading-tight" style={{ color: T.muted }}>
                             {model.originalDimensions.x.toFixed(0)}×{model.originalDimensions.y.toFixed(0)}×{model.originalDimensions.z.toFixed(0)} mm
                           </p>
                         )}
@@ -817,11 +817,11 @@ export default function WizardPage() {
                   {/* Dims card */}
                   <div className="rounded-xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}`, minWidth: 0 }}>
                     <div className="flex items-center justify-between mb-3">
-                      <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: T.muted }}>
+                      <p className="text-sm font-semibold tracking-wide" style={{ color: T.muted }}>
                         ปรับขนาด (mm)
                       </p>
                       <button onClick={() => setLockRatio(p => !p)}
-                        className="flex items-center gap-1 px-2 py-1 rounded-lg wb-btn text-2xs font-medium transition-all"
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg wb-btn text-xs font-medium transition-all"
                         style={{
                           background: lockRatio ? T.accentDim : T.surface2,
                           border:     lockRatio ? `1px solid ${T.accent}` : `1px solid ${T.border}`,
@@ -840,7 +840,7 @@ export default function WizardPage() {
                           <div key={ax} className="space-y-1.5">
                             <div className="flex items-center gap-1">
                               <div className="w-2 h-2 rounded-full" style={{ background: colors[i] }} />
-                              <p className="text-2xs font-semibold" style={{ color: colors[i] }}>{labels[i]}</p>
+                              <p className="text-xs font-semibold" style={{ color: colors[i] }}>{labels[i]}</p>
                             </div>
                             <input
                               type="number"
@@ -849,7 +849,7 @@ export default function WizardPage() {
                               value={customDims[ax].toFixed(1)}
                               onChange={e => handleDimChange(ax, parseFloat(e.target.value) || 0.1)}
                             />
-                            <p className="text-2xs text-center" style={{ color: T.muted }}>
+                            <p className="text-xs text-center" style={{ color: T.muted }}>
                               {primary.originalDimensions[ax].toFixed(1)}
                             </p>
                           </div>
@@ -858,7 +858,7 @@ export default function WizardPage() {
                     </div>
 
                     <div className="flex justify-center mt-2">
-                      <span className="px-2.5 py-0.5 rounded-full text-2xs font-semibold"
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold"
                         style={{ background: T.accentDim, color: T.accent, border: `1px solid ${T.accent}33` }}>
                         {((sx + sy + sz) / 3 * 100).toFixed(0)}%{sx === sy && sy === sz ? '' : ' ≠'}
                       </span>
@@ -867,7 +867,7 @@ export default function WizardPage() {
 
                   {/* Infill card */}
                   <div className="rounded-xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}`, minWidth: 0 }}>
-                    <p className="text-2xs font-semibold uppercase tracking-widest mb-2" style={{ color: T.muted }}>Infill</p>
+                    <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>ความทึบ (Infill)</p>
                     <div className="grid grid-cols-2 gap-1">
                       {cfg.infillOptions.map(v => ({ v, label: INFILL_LABELS[v] ?? `${v}%`, pct: `${v}%` })).map(opt => {
                         const sel = infill === opt.v
@@ -878,8 +878,8 @@ export default function WizardPage() {
                               background: sel ? T.accentDim : T.surface2,
                               border:     sel ? `1.5px solid ${T.accent}` : `1px solid ${T.border}`,
                             }}>
-                            <p className="text-2xs font-semibold leading-tight truncate">{opt.label}</p>
-                            <p className="text-2xs mt-0.5" style={{ color: T.muted }}>{opt.pct}</p>
+                            <p className="text-xs font-semibold leading-tight truncate">{opt.label}</p>
+                            <p className="text-xs mt-0.5" style={{ color: T.muted }}>{opt.pct}</p>
                           </button>
                         )
                       })}
@@ -888,7 +888,7 @@ export default function WizardPage() {
 
                   {/* Layer Height card */}
                   <div className="rounded-xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}`, minWidth: 0 }}>
-                    <p className="text-2xs font-semibold uppercase tracking-widest mb-2" style={{ color: T.muted }}>Layer</p>
+                    <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>ความละเอียด</p>
                     <div className="flex flex-col gap-1">
                       {LAYER_OPTIONS.map(opt => {
                         const sel = layerHeight === opt.v
@@ -899,8 +899,8 @@ export default function WizardPage() {
                               background: sel ? T.accentDim : T.surface2,
                               border:     sel ? `1.5px solid ${T.accent}` : `1px solid ${T.border}`,
                             }}>
-                            <p className="text-2xs font-semibold">{opt.label}</p>
-                            <p className="text-2xs" style={{ color: T.muted }}>{opt.desc}</p>
+                            <p className="text-xs font-semibold">{opt.label}</p>
+                            <p className="text-xs" style={{ color: T.muted }}>{opt.desc}</p>
                           </button>
                         )
                       })}
@@ -918,11 +918,11 @@ export default function WizardPage() {
                       <svg width="13" height="13" viewBox="0 0 14 14" fill="none" style={{ color: T.accent }}>
                         <path d="M7 1v5M7 8v5M1 7h5M8 7h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
                       </svg>
-                      <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: T.accent }}>
+                      <p className="text-sm font-semibold tracking-wide" style={{ color: T.accent }}>
                         แบ่งอัตโนมัติ — {primary.subPieces.length} ชิ้น
                       </p>
                     </div>
-                    <p className="text-2xs" style={{ color: T.muted }}>กดลบเพื่อตัดออกจากการสั่ง</p>
+                    <p className="text-xs" style={{ color: T.muted }}>กดลบเพื่อตัดออกจากการสั่ง</p>
                   </div>
                   <div className="space-y-1.5">
                     {primary.subPieces.map((p, i) => {
@@ -941,13 +941,13 @@ export default function WizardPage() {
                         <div key={p.id} className="flex items-center gap-2 px-3 py-2 rounded-lg"
                           style={{ background: T.surface2, border: `1px solid ${T.border}` }}>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-semibold">ชิ้นที่ {i + 1}</p>
-                            <p className="text-2xs mt-0.5" style={{ color: T.muted }}>
+                            <p className="text-sm font-semibold">ชิ้นที่ {i + 1}</p>
+                            <p className="text-xs mt-0.5" style={{ color: T.muted }}>
                               {(p.dimensions.x * sx).toFixed(0)}×{(p.dimensions.y * sy).toFixed(0)}×{(p.dimensions.z * sz).toFixed(0)} mm
                               &nbsp;·&nbsp;{((p.meshVolumeCm3 || p.volumeCm3) * sx * sy * sz).toFixed(2)} cm³
                             </p>
                           </div>
-                          <p className="text-xs font-bold shrink-0" style={{ color: T.accent }}>
+                          <p className="text-sm font-bold shrink-0" style={{ color: T.accent }}>
                             {pieceEst ? `฿${pieceEst.pricePerPc.toFixed(0)}` : '—'}
                           </p>
                           <button onClick={() => deleteSubPiece(p.id)}
@@ -973,17 +973,17 @@ export default function WizardPage() {
                     <UploadCloud size={18} style={{ color: isDragging ? T.accent : T.muted }} />
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-medium" style={{ color: isDragging ? T.accent : T.text }}>
+                    <p className="text-base font-medium" style={{ color: isDragging ? T.accent : T.text }}>
                       {isDragging ? 'วางไฟล์ที่นี่' : 'ลากไฟล์มาวาง หรือคลิกเพื่อเลือก'}
                     </p>
                     <div className="flex gap-1.5 mt-1.5 flex-wrap">
                       {['STL', '3MF', 'STEP', 'MAX 100MB'].map(f => (
-                        <span key={f} className="px-2 py-0.5 rounded-full text-2xs font-medium uppercase tracking-wider"
+                        <span key={f} className="px-2 py-0.5 rounded-full text-xs font-medium tracking-wide"
                           style={{ background: T.surface2, color: T.muted, border: `1px solid ${T.border}` }}>
                           {f}
                         </span>
                       ))}
-                      <span className="px-2 py-0.5 rounded-full text-2xs font-medium"
+                      <span className="px-2 py-0.5 rounded-full text-xs font-medium"
                         style={{ background: 'rgba(245,158,11,0.1)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.2)' }}>
                         MAX {BUILD_MAX.x}×{BUILD_MAX.y}×{BUILD_MAX.z}MM
                       </span>
@@ -1006,15 +1006,15 @@ export default function WizardPage() {
                        : <FileText size={16} style={{ color: T.muted }} />}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{model.name}</p>
-                      <p className="text-xs mt-0.5" style={{ color: model.error ? '#ef4444' : T.muted }}>
+                      <p className="text-base font-medium truncate">{model.name}</p>
+                      <p className="text-sm mt-0.5" style={{ color: model.error ? '#ef4444' : T.muted }}>
                         {model.error ? `อัปโหลดล้มเหลว${model.errorMsg ? `: ${model.errorMsg}` : ''}`
                          : model.uploading ? 'กำลังวิเคราะห์…'
                          : `${model.originalDimensions.x.toFixed(0)}×${model.originalDimensions.y.toFixed(0)}×${model.originalDimensions.z.toFixed(0)} mm · ${(model.meshVolumeCm3 || model.originalVolumeCm3).toFixed(1)} cm³`}
                       </p>
                       {!model.uploading && !model.error && (
                         <div className="flex flex-wrap items-center gap-1.5 mt-2" data-testid="file-colors">
-                          <span className="text-2xs mr-0.5" style={{ color: T.muted }}>
+                          <span className="text-xs mr-0.5" style={{ color: T.muted }}>
                             สี{cfg.addons.multiColor.enabled ? ' (เลือกได้หลายสี)' : ''}:
                           </span>
                           {colorOptions.map(c => {
@@ -1027,11 +1027,11 @@ export default function WizardPage() {
                                   boxShadow: chosen ? `0 0 0 1.5px ${T.surface}, 0 0 0 3px ${T.accent}` : 'none' }} />
                             )
                           })}
-                          <span className="text-2xs" style={{ color: T.muted }}>{colorsOf(model).map(colorName).join(' + ')}</span>
+                          <span className="text-xs" style={{ color: T.muted }}>{colorsOf(model).map(colorName).join(' + ')}</span>
                         </div>
                       )}
                       {!model.error && model.fileUpload && (
-                        <p className="text-2xs mt-1.5 flex items-center gap-1.5" data-testid="file-send"
+                        <p className="text-xs mt-1.5 flex items-center gap-1.5" data-testid="file-send"
                           style={{ color: model.fileUpload === 'done' ? 'rgb(22 163 74)' : model.fileUpload === 'uploading' ? T.muted : '#d97706' }}>
                           {model.fileUpload === 'uploading' && <><Loader2 size={11} className="animate-spin" />กำลังส่งไฟล์ให้ร้าน {Math.round((model.uploadPct ?? 0) * 100)}%</>}
                           {model.fileUpload === 'done' && <><Check size={11} />ส่งไฟล์ให้ร้านแล้ว</>}
@@ -1041,7 +1041,7 @@ export default function WizardPage() {
                         </p>
                       )}
                       {(model.warnings ?? []).map(w => (
-                        <p key={w} className="text-2xs mt-1.5 flex items-start gap-1" style={{ color: '#d97706' }} data-testid="file-warning">
+                        <p key={w} className="text-xs mt-1.5 flex items-start gap-1" style={{ color: '#d97706' }} data-testid="file-warning">
                           <AlertTriangle size={11} className="shrink-0 mt-px" />{w}
                           {/นิ้ว/.test(w) && model.id === primary?.id && (
                             <button className="ml-1 underline" data-testid="convert-inch"
@@ -1057,7 +1057,7 @@ export default function WizardPage() {
                           className="w-5 h-5 flex items-center justify-center" style={{ color: T.muted }}>
                           <Minus size={11} />
                         </button>
-                        <span className="w-5 text-center text-sm font-semibold">{model.quantity}</span>
+                        <span className="w-5 text-center text-base font-semibold">{model.quantity}</span>
                         <button onClick={() => updateQty(model.id, model.quantity + 1)}
                           className="w-5 h-5 flex items-center justify-center" style={{ color: T.muted }}>
                           <Plus size={11} />
@@ -1075,7 +1075,7 @@ export default function WizardPage() {
 
               {models.length > 0 && (
                 <button onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-3 rounded-xl border-dashed border text-xs font-medium flex items-center justify-center gap-2 hover:opacity-60 transition-opacity wb-btn"
+                  className="w-full py-3 rounded-xl border-dashed border text-sm font-medium flex items-center justify-center gap-2 hover:opacity-60 transition-opacity wb-btn"
                   style={{ borderColor: T.border, color: T.muted }}>
                   <Plus size={13} /> เพิ่มไฟล์อีก
                 </button>
@@ -1083,7 +1083,7 @@ export default function WizardPage() {
             </div>
 
             {/* ── Right: Settings + Quote ── */}
-            <div className="w-full lg:w-[300px] shrink-0 flex flex-col border-t lg:border-t-0 lg:border-l"
+            <div className="w-full lg:w-[380px] shrink-0 flex flex-col border-t lg:border-t-0 lg:border-l"
               style={{ borderColor: T.border, background: T.surface }}>
 
               {/* Settings area — no scroll, tight spacing */}
@@ -1091,7 +1091,7 @@ export default function WizardPage() {
 
                 {/* Material */}
                 <div>
-                  <p className="text-2xs font-semibold uppercase tracking-widest mb-2" style={{ color: T.muted }}>วัสดุ</p>
+                  <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>วัสดุ</p>
                   <div className="grid gap-1.5">
                     {materialOptions.map(m => {
                       const sel = material === m.id
@@ -1104,8 +1104,8 @@ export default function WizardPage() {
                           }}>
                           <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style={{ background: MATERIAL_DOTS[m.id] ?? '#94a3b8' }} />
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold leading-tight">{m.name}</p>
-                            <p className="text-2xs mt-0.5 leading-snug" style={{ color: T.muted }}>{m.desc}</p>
+                            <p className="text-sm font-semibold leading-tight">{m.name}</p>
+                            <p className="text-xs mt-0.5 leading-snug" style={{ color: T.muted }}>{m.desc}</p>
                           </div>
                         </button>
                       )
@@ -1115,7 +1115,7 @@ export default function WizardPage() {
 
                 {/* Color */}
                 <div>
-                  <p className="text-2xs font-semibold uppercase tracking-widest mb-2" style={{ color: T.muted }}>
+                  <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>
                     สีหลัก <span className="normal-case tracking-normal font-normal">· {colorName(colorId)}</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -1135,19 +1135,19 @@ export default function WizardPage() {
                 {/* Qty row — compact inline */}
                 {models.length > 0 && (
                   <div className="flex items-center justify-between">
-                    <p className="text-2xs font-semibold uppercase tracking-widest" style={{ color: T.muted }}>จำนวน</p>
+                    <p className="text-xs font-semibold tracking-wide" style={{ color: T.muted }}>จำนวน</p>
                     <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
                       style={{ background: T.surface2, border: `1px solid ${T.border}` }}>
                       <button onClick={() => models[0] && updateQty(models[0].id, models[0].quantity - 1)}
                         className="w-5 h-5 flex items-center justify-center" style={{ color: T.muted }}>
                         <Minus size={11} />
                       </button>
-                      <span className="w-5 text-center text-sm font-bold">{totalQty}</span>
+                      <span className="w-5 text-center text-base font-bold">{totalQty}</span>
                       <button onClick={() => models[0] && updateQty(models[0].id, models[0].quantity + 1)}
                         className="w-5 h-5 flex items-center justify-center" style={{ color: T.muted }}>
                         <Plus size={11} />
                       </button>
-                      <span className="text-2xs" style={{ color: T.muted }}>ชิ้น</span>
+                      <span className="text-xs" style={{ color: T.muted }}>ชิ้น</span>
                     </div>
                   </div>
                 )}
@@ -1155,18 +1155,18 @@ export default function WizardPage() {
 
               {/* Add-ons + rush */}
               <div className="px-4 pb-4 space-y-2" data-testid="addons">
-                <p className="text-2xs font-semibold uppercase tracking-widest" style={{ color: T.muted }}>บริการเสริม</p>
+                <p className="text-xs font-semibold tracking-wide" style={{ color: T.muted }}>บริการเสริม</p>
                 {([
                   ['sanding', sanding, setSanding] as const,
                   ['painting', painting, setPainting] as const,
                 ]).filter(([k]) => cfg.addons[k].enabled).map(([k, on, set]) => (
-                  <label key={k} className="flex items-start gap-2 text-xs cursor-pointer select-none">
+                  <label key={k} className="flex items-start gap-2 text-sm cursor-pointer select-none">
                     <input type="checkbox" checked={on} onChange={e => set(e.target.checked)} className="mt-0.5 accent-blue-500" data-testid={`addon-${k}`} />
                     <span><b>{cfg.addons[k].label}</b> <span style={{ color: T.muted }}>· {cfg.addons[k].desc} (+{cfg.addons[k].pct}%)</span></span>
                   </label>
                 ))}
                 {cfg.rush.enabled && (
-                  <label className={`flex items-start gap-2 text-xs select-none ${estimate && !estimate.quote.rushAvailable ? 'opacity-50' : 'cursor-pointer'}`}>
+                  <label className={`flex items-start gap-2 text-sm select-none ${estimate && !estimate.quote.rushAvailable ? 'opacity-50' : 'cursor-pointer'}`}>
                     <input type="checkbox" checked={rush && !!estimate?.quote.rushAvailable} disabled={!!estimate && !estimate.quote.rushAvailable}
                       onChange={e => setRush(e.target.checked)} className="mt-0.5 accent-blue-500" data-testid="addon-rush" />
                     <span>
@@ -1180,7 +1180,7 @@ export default function WizardPage() {
                   </label>
                 )}
                 {cfg.addons.multiColor.enabled && (
-                  <p className="text-2xs" style={{ color: T.muted }}>
+                  <p className="text-xs" style={{ color: T.muted }}>
                     หลายสี: เลือกสีเพิ่มในแต่ละไฟล์ด้านซ้าย (+฿{cfg.addons.multiColor.perExtraColor}/สี/ชิ้น) หรือเขียนรายละเอียดในหมายเหตุตอนสั่งซื้อ
                   </p>
                 )}
@@ -1193,13 +1193,13 @@ export default function WizardPage() {
                 {estimate && (
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
-                      { l: 'Volume', v: `${scaledVolume.toFixed(0)}`, u: 'cm³' },
-                      { l: 'Weight', v: `${estimate.weightG.toFixed(0)}`, u: 'g' },
-                      { l: 'Time',   v: formatTimeFull(estimate.printTimeSec), u: '' },
+                      { l: 'ปริมาตร', v: `${scaledVolume.toFixed(0)}`, u: 'cm³' },
+                      { l: 'น้ำหนัก', v: `${estimate.weightG.toFixed(0)}`, u: 'g' },
+                      { l: 'เวลาพิมพ์', v: formatTimeFull(estimate.printTimeSec), u: '' },
                     ].map(s => (
                       <div key={s.l} className="rounded-lg p-2 text-center" style={{ background: T.surface2 }}>
-                        <p className="text-xs font-bold leading-tight">{s.v}<span className="text-2xs ml-0.5" style={{ color: T.muted }}>{s.u}</span></p>
-                        <p className="text-2xs uppercase tracking-wider mt-0.5" style={{ color: T.muted }}>{s.l}</p>
+                        <p className="text-sm font-bold leading-tight">{s.v}<span className="text-xs ml-0.5" style={{ color: T.muted }}>{s.u}</span></p>
+                        <p className="text-xs tracking-wide mt-0.5" style={{ color: T.muted }}>{s.l}</p>
                       </div>
                     ))}
                   </div>
@@ -1207,11 +1207,11 @@ export default function WizardPage() {
 
                 {/* White quote card */}
                 <div className="rounded-xl p-4" style={{ background: T.text, color: T.bg }}>
-                  <p className="text-2xs font-semibold uppercase tracking-widest mb-1" style={{ color: 'rgb(var(--background) / 0.5)' }}>Live Quote</p>
+                  <p className="text-xs font-semibold tracking-wide mb-1" style={{ color: 'rgb(var(--background) / 0.5)' }}>ราคาประมาณ</p>
                   <p className="text-4xl font-bold leading-none tracking-tight mb-3">
                     {estimate ? `฿${estimate.totalPrice.toLocaleString()}` : '—'}
                   </p>
-                  <div className="space-y-1.5 pt-2 border-t border-background/10 text-xs" data-testid="live-items">
+                  <div className="space-y-1.5 pt-2 border-t border-background/10 text-sm" data-testid="live-items">
                     {(estimate ? estimate.quote.items : []).map(it => (
                       <div key={it.key} className="flex justify-between gap-2" title={it.detail}>
                         <span style={{ color: 'rgb(var(--background) / 0.55)' }}>{it.label}</span>
@@ -1226,7 +1226,7 @@ export default function WizardPage() {
                         คาดว่าได้รับ {thaiDate(estimate.quote.expectedDate)} (ประมาณ {estimate.quote.expectedDays} วัน)
                       </p>
                     )}
-                    <p className="pt-1 text-2xs" style={{ color: 'rgb(var(--background) / 0.45)' }}>ราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนชำระเงิน</p>
+                    <p className="pt-1 text-xs" style={{ color: 'rgb(var(--background) / 0.45)' }}>ราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนชำระเงิน</p>
                   </div>
                 </div>
 
@@ -1235,14 +1235,14 @@ export default function WizardPage() {
                 )}
 
                 {minNotice && (
-                  <p className="text-xs rounded-lg px-3 py-2" style={{ background: T.accentDim, color: T.text }} data-testid="min-hours-notice">
+                  <p className="text-sm rounded-lg px-3 py-2" style={{ background: T.accentDim, color: T.text }} data-testid="min-hours-notice">
                     {minNotice}
                   </p>
                 )}
 
                 {/* Next button */}
                 <button onClick={nextStep} disabled={!canProceed}
-                  className="w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 wb-btn hover:opacity-90 disabled:opacity-35"
+                  className="w-full py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2 wb-btn hover:opacity-90 disabled:opacity-35"
                   style={{ background: T.accent, color: '#fff' }}>
                   ถัดไป <ChevronRight size={16} />
                 </button>
@@ -1258,7 +1258,7 @@ export default function WizardPage() {
 
             {/* Delivery */}
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest mb-3" style={{ color: T.muted }}>วิธีรับสินค้า</p>
+              <p className="text-sm font-semibold tracking-wide mb-3" style={{ color: T.muted }}>วิธีรับสินค้า</p>
               <div className="grid grid-cols-2 gap-3">
                 {([
                   { id: 'pickup' as Shipping, Icon: Store,  label: 'รับเอง',       sub: 'ฟรี',   sc: T.green },
@@ -1273,8 +1273,8 @@ export default function WizardPage() {
                         border:     sel ? `1.5px solid ${T.accent}` : `1px solid ${T.border}`,
                       }}>
                       <opt.Icon size={22} className="mb-3" style={{ color: sel ? T.accent : T.muted }} />
-                      <p className="font-semibold text-base">{opt.label}</p>
-                      <p className="text-sm mt-1" style={{ color: opt.sc }}>{opt.sub}</p>
+                      <p className="font-semibold text-lg">{opt.label}</p>
+                      <p className="text-base mt-1" style={{ color: opt.sc }}>{opt.sub}</p>
                     </button>
                   )
                 })}
@@ -1283,7 +1283,7 @@ export default function WizardPage() {
 
             {/* Summary */}
             <div className="rounded-xl p-5" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
-              <p className="text-xs font-semibold uppercase tracking-widest mb-4" style={{ color: T.muted }}>สรุปคำสั่งซื้อ</p>
+              <p className="text-sm font-semibold tracking-wide mb-4" style={{ color: T.muted }}>สรุปคำสั่งซื้อ</p>
               {[
                 { l: 'จำนวน',       v: `${totalQty} ชิ้น` },
                 { l: 'วัสดุ',       v: cfg.materials.find(m => m.id === material)?.name ?? material },
@@ -1297,20 +1297,20 @@ export default function WizardPage() {
               ].map((row, i, arr) => (
                 <div key={row.l} className="flex justify-between py-3"
                   style={{ borderBottom: i < arr.length - 1 ? `1px solid ${T.border}` : 'none' }}>
-                  <span className="text-sm" style={{ color: T.muted }}>{row.l}</span>
-                  <span className="text-sm font-semibold">{row.v}</span>
+                  <span className="text-base" style={{ color: T.muted }}>{row.l}</span>
+                  <span className="text-base font-semibold">{row.v}</span>
                 </div>
               ))}
             </div>
 
             <div className="flex gap-3">
               <button onClick={prevStep}
-                className="flex-1 py-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 wb-btn hover:opacity-70"
+                className="flex-1 py-4 rounded-xl font-medium text-base flex items-center justify-center gap-2 wb-btn hover:opacity-70"
                 style={{ background: T.surface, border: `1px solid ${T.border}`, color: T.muted }}>
                 <ChevronLeft size={16} /> ย้อนกลับ
               </button>
               <button onClick={handleOrder} disabled={!estimate}
-                className="flex-1 py-4 rounded-xl font-semibold text-base wb-btn hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
+                className="flex-1 py-4 rounded-xl font-semibold text-lg wb-btn hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
                 style={{ background: T.accent, color: '#fff' }}>
                 ยืนยันสั่งซื้อ →
               </button>
