@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 
 interface ConsentState {
@@ -51,10 +51,23 @@ export default function CookieBanner() {
     saveConsent(preferences)
   }
 
+  // While the banner is open, publish its height so the floating LINE button can sit above it.
+  const boxRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const root = document.documentElement
+    const el = boxRef.current
+    if (!show || !el) { root.style.removeProperty('--cookie-h'); return }
+    const set = () => root.style.setProperty('--cookie-h', `${el.offsetHeight}px`)
+    set()
+    const ro = new ResizeObserver(set)
+    ro.observe(el)
+    return () => { ro.disconnect(); root.style.removeProperty('--cookie-h') }
+  }, [show, showPreferences])
+
   if (!show) return null
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[999] p-4 md:p-6 animate-in slide-in-from-bottom-full duration-500">
+    <div ref={boxRef} data-testid="cookie-banner" className="fixed bottom-0 left-0 right-0 z-[999] p-4 md:p-6 animate-in slide-in-from-bottom-full duration-500">
       <div className="max-w-6xl mx-auto bg-card border border-foreground/10 rounded-[2rem] shadow-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 items-center">
         
         {!showPreferences ? (
