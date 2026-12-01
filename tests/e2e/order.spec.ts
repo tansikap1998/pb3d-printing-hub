@@ -408,6 +408,27 @@ test.describe("No 3D file, LINE OA, file checks, multi-colour", () => {
     await expect(page.getByTestId("line-float")).toHaveCount(0) // the upload page has its own LINE link
   })
 
+  test("LINE button moves above the cookie banner, then back down once it is closed", async ({ page }) => {
+    await page.addInitScript(() => { sessionStorage.setItem("__e2e_keep_banner", "1") })
+    for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size)
+      await page.goto("/")
+      await page.evaluate(() => localStorage.removeItem("pb3d_cookie_consent"))
+      await page.reload()
+      const banner = page.getByTestId("cookie-banner").locator("> div")
+      await expect(banner).toBeVisible()
+      await page.waitForTimeout(600) // slide-in + bottom transition
+      const line = (await page.getByTestId("line-float").boundingBox())!
+      const card = (await banner.boundingBox())!
+      expect(line.y + line.height).toBeLessThanOrEqual(card.y)
+      await page.getByRole("button", { name: "ยอมรับทั้งหมด" }).click()
+      await expect(page.getByTestId("cookie-banner")).toHaveCount(0)
+      await page.waitForTimeout(400)
+      const after = (await page.getByTestId("line-float").boundingBox())!
+      expect(size.height - (after.y + after.height)).toBeLessThan(30)
+    }
+  })
+
   test("no-file request: photos + description reach the sheet and the shop is e-mailed", async ({ page }) => {
     // shop e-mail comes from the quote settings
     const { emulatorPost } = await import("../../lib/sheetsEmulator")
