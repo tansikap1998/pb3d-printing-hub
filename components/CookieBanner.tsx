@@ -60,34 +60,34 @@ export default function CookieBanner() {
         {!showPreferences ? (
           <>
             <div className="flex-1">
-              <h3 className="font-semibold tracking-tight text-xl text-foreground mb-2">🍪 We value your privacy</h3>
-              <p className="font-body text-xs text-foreground/60 leading-relaxed max-w-3xl">
-                We use cookies to enhance your browsing experience, serve personalized ads or content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. 
-                Read our <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">Privacy Policy</Link> for more information.
+              <h3 className="font-semibold tracking-tight text-xl text-foreground mb-2">🍪 เว็บนี้ใช้คุกกี้</h3>
+              <p className="font-body text-sm text-foreground/60 leading-relaxed max-w-3xl">
+                เราใช้คุกกี้เพื่อให้เว็บทำงานได้ดีขึ้น วิเคราะห์การใช้งาน และแสดงเนื้อหาที่ตรงกับคุณ กด &quot;ยอมรับทั้งหมด&quot; เพื่ออนุญาตการใช้คุกกี้
+                อ่านเพิ่มเติมได้ที่ <Link href="/privacy" className="text-foreground underline hover:text-foreground/80">นโยบายความเป็นส่วนตัว</Link>
               </p>
             </div>
             
             <div className="flex flex-wrap md:flex-nowrap gap-3 w-full md:w-auto shrink-0">
-              <button onClick={() => setShowPreferences(true)} className="flex-1 md:flex-none px-6 py-3 border border-foreground/20 rounded-xl font-header text-2xs tracking-widest uppercase hover:bg-foreground/10 transition-colors">
-                Preferences
+              <button onClick={() => setShowPreferences(true)} className="flex-1 md:flex-none px-6 py-3 border border-foreground/20 rounded-xl text-sm font-medium hover:bg-foreground/10 transition-colors">
+                ตั้งค่า
               </button>
-              <button onClick={handleRejectAll} className="flex-1 md:flex-none px-6 py-3 border border-foreground/20 rounded-xl font-header text-2xs tracking-widest uppercase hover:bg-foreground/10 transition-colors">
-                Reject All
+              <button onClick={handleRejectAll} className="flex-1 md:flex-none px-6 py-3 border border-foreground/20 rounded-xl text-sm font-medium hover:bg-foreground/10 transition-colors">
+                ปฏิเสธทั้งหมด
               </button>
-              <button onClick={handleAcceptAll} className="flex-1 md:flex-none px-8 py-3 bg-foreground text-background rounded-xl font-header text-2xs tracking-widest uppercase hover:bg-foreground/90 transition-colors">
-                Accept All
+              <button onClick={handleAcceptAll} className="basis-full md:basis-auto flex-1 md:flex-none px-8 py-3 bg-foreground text-background rounded-xl text-sm font-medium hover:bg-foreground/90 transition-colors">
+                ยอมรับทั้งหมด
               </button>
             </div>
           </>
         ) : (
           <div className="w-full flex flex-col">
-            <h3 className="font-semibold tracking-tight text-xl text-foreground mb-6 border-b border-foreground/10 pb-4">Cookie Preferences</h3>
+            <h3 className="font-semibold tracking-tight text-xl text-foreground mb-6 border-b border-foreground/10 pb-4">ตั้งค่าคุกกี้</h3>
             
             <div className="space-y-4 mb-8">
               <div className="flex items-center justify-between p-4 bg-foreground/5 rounded-xl">
                 <div>
-                  <h4 className="font-semibold text-sm">Necessary</h4>
-                  <p className="font-body text-2xs text-foreground/40 mt-1">Required for the website to function properly.</p>
+                  <h4 className="font-semibold text-sm">จำเป็น</h4>
+                  <p className="font-body text-xs text-foreground/50 mt-1">ต้องใช้เพื่อให้เว็บทำงานได้ตามปกติ</p>
                 </div>
                 <div className="w-12 h-6 bg-foreground/20 rounded-full relative cursor-not-allowed opacity-50">
                   <div className="w-4 h-4 bg-foreground rounded-full absolute right-1 top-1"></div>
@@ -96,8 +96,8 @@ export default function CookieBanner() {
               
               <div className="flex items-center justify-between p-4 bg-foreground/5 rounded-xl cursor-pointer" onClick={() => setPreferences(p => ({...p, analytics: !p.analytics}))}>
                 <div>
-                  <h4 className="font-semibold text-sm">Analytics</h4>
-                  <p className="font-body text-2xs text-foreground/40 mt-1">Help us understand how visitors interact with the site.</p>
+                  <h4 className="font-semibold text-sm">วิเคราะห์การใช้งาน</h4>
+                  <p className="font-body text-xs text-foreground/50 mt-1">ช่วยให้ร้านรู้ว่าผู้เข้าชมใช้งานเว็บอย่างไร</p>
                 </div>
                 <div className={`w-12 h-6 rounded-full relative transition-colors ${preferences.analytics ? 'bg-foreground' : 'bg-foreground/20'}`}>
                   <div className={`w-4 h-4 bg-background rounded-full absolute top-1 transition-transform ${preferences.analytics ? 'translate-x-7' : 'translate-x-1'}`}></div>
@@ -106,8 +106,8 @@ export default function CookieBanner() {
 
               <div className="flex items-center justify-between p-4 bg-foreground/5 rounded-xl cursor-pointer" onClick={() => setPreferences(p => ({...p, marketing: !p.marketing}))}>
                 <div>
-                  <h4 className="font-semibold text-sm">Marketing</h4>
-                  <p className="font-body text-2xs text-foreground/40 mt-1">Used to deliver advertisements relevant to you.</p>
+                  <h4 className="font-semibold text-sm">การตลาด</h4>
+                  <p className="font-body text-xs text-foreground/50 mt-1">ใช้แสดงโฆษณาที่ตรงกับความสนใจของคุณ</p>
                 </div>
                 <div className={`w-12 h-6 rounded-full relative transition-colors ${preferences.marketing ? 'bg-foreground' : 'bg-foreground/20'}`}>
                   <div className={`w-4 h-4 bg-background rounded-full absolute top-1 transition-transform ${preferences.marketing ? 'translate-x-7' : 'translate-x-1'}`}></div>
@@ -116,11 +116,11 @@ export default function CookieBanner() {
             </div>
 
             <div className="flex justify-end gap-3 border-t border-foreground/10 pt-6">
-              <button onClick={() => setShowPreferences(false)} className="px-6 py-3 border border-foreground/20 rounded-xl font-header text-2xs tracking-widest uppercase hover:bg-foreground/10 transition-colors">
-                Back
+              <button onClick={() => setShowPreferences(false)} className="px-6 py-3 border border-foreground/20 rounded-xl text-sm font-medium hover:bg-foreground/10 transition-colors">
+                ย้อนกลับ
               </button>
-              <button onClick={handleSavePreferences} className="px-8 py-3 bg-foreground text-background rounded-xl font-header text-2xs tracking-widest uppercase hover:bg-foreground/90 transition-colors">
-                Save Preferences
+              <button onClick={handleSavePreferences} className="px-8 py-3 bg-foreground text-background rounded-xl text-sm font-medium hover:bg-foreground/90 transition-colors">
+                บันทึก
               </button>
             </div>
           </div>
