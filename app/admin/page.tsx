@@ -7,11 +7,12 @@ import { useSession, signOut } from "next-auth/react"
 import ShopeeAdmin, { type ShopeeDraft } from "@/components/admin/ShopeeAdmin"
 import SellPricing from "@/components/admin/SellPricing"
 import QuoteSettings from "@/components/admin/QuoteSettings"
+import SalesDocs from "@/components/admin/SalesDocs"
 import {
   RefreshCw, LogOut, Package, Clock, Printer, Truck,
   CheckCircle2, XCircle, ChevronDown, Mail, Phone,
   MapPin, FileText, Layers, Weight, AlertCircle,
-  TrendingUp, User, Hash, Send, ShoppingBag, Receipt, Calculator, SlidersHorizontal
+  TrendingUp, User, Hash, Send, ShoppingBag, Receipt, Calculator, SlidersHorizontal, FileSignature
 } from "lucide-react"
 
 // ─── Types & Config ──────────────────────────────────────────────────────────
@@ -95,7 +96,7 @@ export default function AdminPage() {
   const [lastRefresh, setLastRefresh] = useState("")
   const [refreshing, setRefreshing] = useState(false)
   const [updatingId, setUpdatingId] = useState<string | null>(null)
-  const [tab, setTab] = useState<"orders" | "shopee" | "pricing" | "quote">("orders")
+  const [tab, setTab] = useState<"orders" | "docs" | "shopee" | "pricing" | "quote">("orders")
   const [shopeeDraft, setShopeeDraft] = useState<ShopeeDraft | null>(null)
   const clearShopeeDraft = useCallback(() => setShopeeDraft(null), [])
   const [savedTrackingId, setSavedTrackingId] = useState<string | null>(null)
@@ -230,6 +231,7 @@ export default function AdminPage() {
         <div className="flex flex-wrap gap-2 pt-6" role="tablist">
           {([
             { id: "orders", label: "คำสั่งซื้อ", Icon: Package },
+            { id: "docs", label: "เอกสารขาย", Icon: FileSignature },
             { id: "shopee", label: "สินค้า Shopee", Icon: ShoppingBag },
             { id: "pricing", label: "คำนวณราคาขาย", Icon: Calculator },
             { id: "quote", label: "ตั้งค่าราคาลูกค้า", Icon: SlidersHorizontal },
@@ -241,7 +243,8 @@ export default function AdminPage() {
           ))}
         </div>
 
-        {tab === "quote" ? <div className="pt-8"><QuoteSettings /></div>
+        {tab === "docs" ? <div className="pt-8"><SalesDocs /></div>
+        : tab === "quote" ? <div className="pt-8"><QuoteSettings /></div>
         : tab === "pricing" ? <div className="pt-8"><SellPricing onSendToShopee={d => { setShopeeDraft(d); setTab("shopee"); window.scrollTo({ top: 0 }) }} /></div>
         : tab === "shopee" ? <div className="pt-8"><ShopeeAdmin draft={shopeeDraft} onDraftUsed={clearShopeeDraft} /></div> : <>
         {/* Header */}

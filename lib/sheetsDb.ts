@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import type { DocRow } from "./salesDocs"
 
 // Server-only data access. Everything (orders, payment slips, Shopee products,
 // cookie consent) lives in a Google Sheet behind a Google Apps Script web app
@@ -150,6 +151,12 @@ export const db = {
   mail: {
     send: (m: { to: string; subject: string; html: string; replyTo?: string; attachmentIds?: string[] }) =>
       rpc<{ sent: boolean; attached?: string[] }>("mail.send", m, { timeoutMs: 45000 }),
+  },
+  docs: {
+    list: () => rpc<{ docs: DocRow[] }>("docs.list").then(r => r.docs),
+    create: (prefix: string, doc: Partial<DocRow>) => rpc<{ doc: DocRow }>("docs.create", { prefix, doc }).then(r => r.doc),
+    update: (id: string, patch: Partial<DocRow>) => rpc<{ doc: DocRow | null }>("docs.update", { id, patch }).then(r => r.doc),
+    import: (docs: Partial<DocRow>[]) => rpc<{ added: number }>("docs.import", { docs }, { timeoutMs: 60000 }).then(r => r.added),
   },
   consent: {
     add: (entry: { necessary: boolean; analytics: boolean; marketing: boolean; user_agent: string }) =>
