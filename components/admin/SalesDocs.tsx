@@ -1,10 +1,12 @@
 "use client"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Loader2, Plus, Printer, Save, Copy, ArrowLeft, Settings, Upload, AlertCircle, Trash2, Receipt } from "lucide-react"
 import {
   type SalesDoc, type SalesDocSettings, type DocType, type DocItem,
   DEFAULT_SETTINGS, STATUSES, DOC_NAME, PAY_METHODS, OPT_TEXT,
   blankDoc, netTotal, subtotal, termsText, bahtText, money, thaiDate, addDays, todayBangkok,
+  type CatalogItem, parseCatalogRows, mergeCatalog, catalogLabel,
 } from "@/lib/salesDocs"
 
 const inputCls =
@@ -24,7 +26,43 @@ const paidFor = (docs: SalesDoc[], no: string, exceptId = "") =>
   docs.filter(d => d.type === "RE" && d.ref === no && d.status !== "ยกเลิก" && d.id !== exceptId).reduce((a, d) => a + netTotal(d), 0)
 
 // ─── The A4 paper (screen preview and print) ────────────────────────────────
+function Signatures({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
+  return (
+    <div className="sg">
+      {d.type === "QT" ? <>
+        <div>ผู้เสนอราคา{s.signer && <><br />({s.signer})</>}<br />วันที่ ............................</div>
+        <div>ผู้อนุมัติสั่งงาน (ลูกค้า)<br />(..........................................)<br />วันที่ ............................</div>
+      </> : <>
+        <div>ผู้จ่ายเงิน<br />(..........................................)<br />วันที่ ............................</div>
+        <div>ผู้รับเงิน{s.signer && <><br />({s.signer})</>}<br />วันที่ {thaiDate(d.date)}</div>
+      </>}
+    </div>
+  )
+}
+
+/** Screen preview: one A4 sheet with the signatures at the bottom. */
 function Paper({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
+  return <div className="sdoc-page"><PaperBody d={d} s={s} /><Signatures d={d} s={s} /></div>
+}
+
+/**
+ * Print: the body flows over as many A4 pages as it needs, and the signature block is
+ * repeated at the bottom of every page (position:fixed repeats on each printed page;
+ * the tfoot spacer keeps that strip clear of the body on every page).
+ */
+function PrintPaper({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
+  return (
+    <div className="sdoc-page sdoc-printpage">
+      <table className="pt">
+        <tbody><tr><td><PaperBody d={d} s={s} /></td></tr></tbody>
+        <tfoot><tr><td><div className="pf-space" /></td></tr></tfoot>
+      </table>
+      <div className="pf"><Signatures d={d} s={s} /></div>
+    </div>
+  )
+}
+
+function PaperBody({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
   const [th, en] = DOC_NAME[d.type]
   const items = d.items.filter(i => i.d.trim() || i.p)
   const terms = termsText(d)
@@ -33,7 +71,7 @@ function Paper({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
   if (d.type === "QT") meta.push(["ยืนราคาถึง", thaiDate(addDays(d.date, d.valid))])
   if (d.type === "RE") { if (d.ref) meta.push(["อ้างอิง", d.ref]); meta.push(["ชำระโดย", d.pay]) }
   return (
-    <div className="sdoc-page">
+    <div className="body">
       <div className="hd">
         <div className="shop"><b>{s.name}</b>{s.addr && <div className="pre">{s.addr}</div>}{shopLine && <div>{shopLine}</div>}</div>
         <div className="ttl">
@@ -69,15 +107,6 @@ function Paper({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
       </div>
       {terms && <div className="nt"><b>{d.type === "RE" ? "หมายเหตุ" : "เงื่อนไข"}</b><div className="pre">{terms}</div></div>}
       {d.type === "QT" && s.bank && <div className="nt"><b>ช่องทางชำระเงิน</b><div className="pre">{s.bank}</div></div>}
-      <div className="sg">
-        {d.type === "QT" ? <>
-          <div>ผู้เสนอราคา{s.signer && <><br />({s.signer})</>}<br />วันที่ ............................</div>
-          <div>ผู้อนุมัติสั่งงาน (ลูกค้า)<br />(..........................................)<br />วันที่ ............................</div>
-        </> : <>
-          <div>ผู้จ่ายเงิน<br />(..........................................)<br />วันที่ ............................</div>
-          <div>ผู้รับเงิน{s.signer && <><br />({s.signer})</>}<br />วันที่ {thaiDate(d.date)}</div>
-        </>}
-      </div>
     </div>
   )
 }
@@ -85,6 +114,7 @@ function Paper({ d, s }: { d: SalesDoc; s: SalesDocSettings }) {
 const PAPER_CSS = `
 .sdoc-page{width:794px;min-height:1123px;background:#fff;color:#111;font:14px/1.5 "Noto Sans Thai","Sarabun",system-ui,sans-serif;padding:56px 60px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box}
 .sdoc-page .pre{white-space:pre-line}
+.sdoc-page .body{display:flex;flex-direction:column;gap:18px}
 .sdoc-page .hd{display:flex;justify-content:space-between;gap:24px;border-bottom:3px solid #111;padding-bottom:14px}
 .sdoc-page .shop{font-size:13px}.sdoc-page .shop b{display:block;font-size:24px;line-height:1.2}
 .sdoc-page .ttl{text-align:right}.sdoc-page .ttl b{display:block;font-size:26px;line-height:1.15;color:#c8371e}
@@ -98,16 +128,24 @@ const PAPER_CSS = `
 .sdoc-page .tt td{padding:3px 8px}.sdoc-page .tt .n td{border-top:2px solid #111;font-weight:700;font-size:16px;padding-top:7px}
 .sdoc-page .words{background:#f3f1ee;padding:8px 10px;font-weight:600}.sdoc-page .vat{font-size:12px;color:#555;margin-top:6px}
 .sdoc-page .nt{font-size:12.5px}.sdoc-page .nt b{font-size:13.5px}
-.sdoc-page .sg{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:40px;text-align:center;font-size:13px;padding-top:30px}
+.sdoc-page .sg{margin-top:auto;break-inside:avoid;display:grid;grid-template-columns:1fr 1fr;gap:40px;text-align:center;font-size:13px;padding-top:30px}
 .sdoc-page .sg>div{border-top:1px solid #111;padding-top:6px}
 .sdoc-page .stamp{color:#c8371e;border:3px solid #c8371e;display:inline-block;padding:2px 14px;font-weight:700;font-size:20px;transform:rotate(-8deg);margin-top:6px}
 .sdoc-print{display:none}
 @media print{
-  @page{size:A4;margin:0}
-  body *{visibility:hidden!important}
-  .sdoc-print,.sdoc-print *{visibility:visible!important}
-  .sdoc-print{display:block;position:absolute;left:0;top:0}
-  .sdoc-print .sdoc-page{width:210mm;min-height:297mm}
+  @page{size:A4;margin:14mm 16mm 0 16mm}
+  :root,html.dark,html.light{color-scheme:light!important;background:#fff!important}
+  html,body{background:#fff!important;color:#111!important;transition:none!important;height:auto!important;min-height:0!important;overflow:visible!important}
+  body>*:not(.sdoc-print){display:none!important}
+  .sdoc-print{display:block!important;position:static}
+  .sdoc-print .sdoc-printpage{width:auto;min-height:0;padding:0;display:block}
+  .sdoc-print .pt{width:100%;border-collapse:collapse}
+  .sdoc-print .pt>tbody>tr>td,.sdoc-print .pt>tfoot>tr>td{padding:0}
+  .sdoc-print .pf-space{height:42mm}
+  .sdoc-print .pf{position:fixed;left:0;right:0;bottom:12mm;background:#fff}
+  .sdoc-print .pf .sg{margin:0;padding-top:0}
+  .sdoc-print .items tr,.sdoc-print .tt,.sdoc-print .nt,.sdoc-print .cu{break-inside:avoid}
+  .sdoc-print .items thead{display:table-header-group}
 }`
 
 /** Scales the 794px paper down to the width it is given. */
@@ -140,6 +178,7 @@ export default function SalesDocs() {
   const [docs, setDocs] = useState<SalesDoc[]>([])
   const [settings, setSettings] = useState<SalesDocSettings>(DEFAULT_SETTINGS)
   const [products, setProducts] = useState<Product[]>([])
+  const [catalog, setCatalog] = useState<CatalogItem[]>([])
   const [notes, setNotes] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [view, setView] = useState<"list" | "edit" | "settings">("list")
@@ -150,6 +189,8 @@ export default function SalesDocs() {
   const [q, setQ] = useState("")
   const [ft, setFt] = useState<"" | DocType>("")
   const [pick, setPick] = useState("")
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -157,7 +198,7 @@ export default function SalesDocs() {
       const r = await fetch("/api/admin/sales-docs", { cache: "no-store" })
       const d = await r.json()
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
-      setDocs(d.docs); setSettings(d.settings); setNotes(d.notes || [])
+      setDocs(d.docs); setSettings(d.settings); setCatalog(d.catalog || []); setNotes(d.notes || [])
     } catch (e: any) { setNotes([`โหลดเอกสารไม่สำเร็จ: ${e.message}`]) }
     setLoading(false)
     fetch("/api/shopee-products?all=1", { cache: "no-store" }).then(r => r.ok ? r.json() : null)
@@ -173,7 +214,14 @@ export default function SalesDocs() {
 
   const quotes = useMemo(() => docs.filter(d => d.type === "QT" && d.status !== "ยกเลิก"), [docs])
   const refQuote = cur.type === "RE" && cur.ref ? docs.find(d => d.type === "QT" && d.id === cur.ref) : undefined
-  const productLabel = (p: Product) => `${p.name}${p.price ? ` — ${money(p.price)} ฿` : ""}`
+  // items to pick: the imported Shopee list first, then website products not already in it
+  const pickList = useMemo(() => {
+    const names = new Set(catalog.map(c => c.n))
+    return [
+      ...catalog.map(c => ({ label: catalogLabel(c), d: c.n + (c.v ? ` (${c.v})` : ""), p: c.p })),
+      ...products.filter(p => !names.has(p.name)).map(p => ({ label: `${p.name}${p.price ? ` — ${money(p.price)} ฿` : ""}`, d: p.name, p: Number(p.price) || 0 })),
+    ]
+  }, [catalog, products])
 
   const save = async () => {
     setBusy(true); setMsg(null)
@@ -213,10 +261,10 @@ export default function SalesDocs() {
 
   const onPick = (v: string) => {
     setPick(v)
-    const p = products.find(x => productLabel(x) === v)
+    const p = pickList.find(x => x.label === v)
     if (!p) return
     up(d => {
-      const it = { d: p.name, q: 1, p: Number(p.price) || 0 }
+      const it = { d: p.d, q: 1, p: p.p }
       const last = d.items[d.items.length - 1]
       if (last && !last.d.trim() && !last.p) d.items[d.items.length - 1] = it; else d.items.push(it)
     })
@@ -234,7 +282,7 @@ export default function SalesDocs() {
   return (
     <div className="space-y-6" data-testid="sales-docs">
       <style>{PAPER_CSS}</style>
-      <div className="sdoc-print" aria-hidden><Paper d={cur} s={settings} /></div>
+      {mounted && createPortal(<div className="sdoc-print" aria-hidden><PrintPaper d={cur} s={settings} /></div>, document.body)}
 
       {notes.map(n => (
         <div key={n} className="flex gap-2 items-start rounded-2xl border border-amber-400/30 bg-amber-400/10 text-amber-500 px-4 py-3 text-sm"><AlertCircle size={16} className="mt-0.5 shrink-0" />{n}</div>
@@ -332,10 +380,11 @@ export default function SalesDocs() {
             </div>
 
             <p className="text-sm font-semibold border-t border-foreground/8 pt-4">รายการ</p>
-            {products.length > 0 && <Field label="เลือกสินค้าจากร้าน">
-              <input className={inputCls} list="sdoc-products" value={pick} onChange={e => onPick(e.target.value)} placeholder="พิมพ์ชื่อสินค้าเพื่อค้นหา" />
-              <datalist id="sdoc-products">{products.map(p => <option key={p.id} value={productLabel(p)} />)}</datalist>
-            </Field>}
+            <Field label="เลือกสินค้าจาก Shopee">
+              <input className={inputCls} list="sdoc-products" value={pick} onChange={e => onPick(e.target.value)} disabled={!pickList.length}
+                placeholder={pickList.length ? `พิมพ์ชื่อสินค้าเพื่อค้นหา (${pickList.length} รายการ)` : "ยังไม่มีรายการสินค้า: นำเข้าไฟล์จาก Shopee ที่ ตั้งค่าเอกสาร"} data-testid="pick-product" />
+              <datalist id="sdoc-products">{pickList.map(p => <option key={p.label} value={p.label} />)}</datalist>
+            </Field>
             {refQuote && <div className="space-y-2">
               <p className="text-xs text-foreground/50">{refQuote.id} ยอด {money(netTotal(refQuote))} · รับแล้ว {money(paidFor(docs, refQuote.id, cur.id))}</p>
               <div className="flex flex-wrap gap-2">
@@ -381,7 +430,7 @@ export default function SalesDocs() {
         </div>
       </>}
 
-      {view === "settings" && <SettingsPanel settings={settings} docsCount={docs.length}
+      {view === "settings" && <SettingsPanel settings={settings} docsCount={docs.length} catalog={catalog} setCatalog={setCatalog}
         onBack={() => setView("list")}
         onSaved={s => { setSettings(s); flash(true, "บันทึกการตั้งค่าแล้ว") }}
         onImported={() => load()} msg={msg} flash={flash} />}
@@ -391,8 +440,9 @@ export default function SalesDocs() {
   function confirmLeave() { return window.confirm("ยังไม่ได้บันทึก ออกจากหน้านี้เลยไหม?") }
 }
 
-function SettingsPanel({ settings, onBack, onSaved, onImported, msg, flash }: {
+function SettingsPanel({ settings, onBack, onSaved, onImported, msg, flash, catalog, setCatalog }: {
   settings: SalesDocSettings; docsCount: number; onBack: () => void; onSaved: (s: SalesDocSettings) => void; onImported: () => void
+  catalog: CatalogItem[]; setCatalog: (c: CatalogItem[]) => void
   msg: { ok: boolean; text: string } | null; flash: (ok: boolean, t: string) => void
 }) {
   const [s, setS] = useState(settings)
@@ -443,12 +493,70 @@ function SettingsPanel({ settings, onBack, onSaved, onImported, msg, flash }: {
         <p className="text-xs text-foreground/45">เลขที่ = ตัวนำ + ปี พ.ศ. + ลำดับ 4 หลัก เช่น QT2569-0001 เริ่มนับใหม่ทุกปี (ตัวอักษรอังกฤษและตัวเลขเท่านั้น)</p>
         {F("vat", "หมายเหตุภาษี", 2)}{F("qt", "เงื่อนไขมาตรฐานของใบเสนอราคา", 5)}{F("re", "หมายเหตุใบเสร็จ", 2)}
       </div>
+      <CatalogPanel catalog={catalog} setCatalog={setCatalog} flash={flash} />
       <div className={`${card} space-y-3`}>
         <p className="text-sm font-semibold flex items-center gap-2"><Upload size={15} />นำเข้าไฟล์สำรอง</p>
         <p className="text-xs text-foreground/45">ไฟล์ .json ที่ดาวน์โหลดจากระบบเอกสารเดิม เอกสารที่เลขที่ซ้ำกับที่มีอยู่จะถูกข้าม</p>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="w-4 h-4 accent-blue-500" checked={withSettings} onChange={e => setWithSettings(e.target.checked)} />นำเข้าการตั้งค่าร้านจากไฟล์ด้วย</label>
         <input type="file" accept=".json,application/json" disabled={busy} onChange={e => { importFile(e.target.files?.[0]); e.target.value = "" }} className="text-sm" data-testid="doc-import" />
       </div>
+    </div>
+  )
+}
+
+function CatalogPanel({ catalog, setCatalog, flash }: { catalog: CatalogItem[]; setCatalog: (c: CatalogItem[]) => void; flash: (ok: boolean, t: string) => void }) {
+  const [list, setList] = useState(catalog)
+  const [q, setQ] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [changed, setChanged] = useState(false)
+  useEffect(() => { setList(catalog); setChanged(false) }, [catalog])
+
+  const save = async (items: CatalogItem[], okText: string) => {
+    setBusy(true)
+    try {
+      const r = await fetch("/api/admin/sales-docs/catalog", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items }) })
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
+      setCatalog(d.items); flash(true, okText)
+    } catch (e: any) { flash(false, `บันทึกรายการสินค้าไม่สำเร็จ: ${e.message}`) }
+    setBusy(false)
+  }
+  const importFile = async (f: File | undefined) => {
+    if (!f) return
+    try {
+      let sheets: string[][][]
+      if (/\.csv$/i.test(f.name)) { const { readCsvRows } = await import("@/lib/xlsxRows"); sheets = [readCsvRows(await f.text())] }
+      else { const { readXlsxRows } = await import("@/lib/xlsxRows"); sheets = readXlsxRows(await f.arrayBuffer()) }
+      let rows: CatalogItem[] = []
+      for (const sh of sheets) { rows = parseCatalogRows(sh); if (rows.length) break }
+      if (!rows.length) { flash(false, "ไม่พบคอลัมน์ชื่อสินค้าในไฟล์ (ใช้ไฟล์ที่ดาวน์โหลดจาก Shopee Seller Centre)"); return }
+      const priced = rows.filter(r => r.p).length
+      await save(mergeCatalog(list, rows), `นำเข้า ${rows.length} รายการ${priced ? ` (มีราคา ${priced})` : " (ไฟล์นี้ไม่มีราคา ใส่ราคาเองได้ด้านล่าง)"}`)
+    } catch { flash(false, "อ่านไฟล์ไม่ได้ ใช้ไฟล์ .xlsx หรือ .csv") }
+  }
+  const shown = list.map((it, i) => ({ it, i })).filter(({ it }) => !q || (it.n + " " + it.v).toLowerCase().includes(q.toLowerCase()))
+
+  return (
+    <div className={`${card} space-y-3`}>
+      <p className="text-sm font-semibold flex items-center gap-2"><Upload size={15} />สินค้า Shopee สำหรับเลือกเป็นรายการในเอกสาร</p>
+      <p className="text-xs text-foreground/45">Shopee Seller Centre → สินค้าของฉัน → แก้ไขสินค้าแบบชุด → เลือก “ข้อมูลการขาย” (มีราคาและตัวเลือกสินค้า) → ดาวน์โหลด แล้วนำไฟล์ .xlsx มาใส่ที่นี่ สินค้าเดิมจะอัปเดตราคาให้</p>
+      <input type="file" accept=".xlsx,.csv" disabled={busy} onChange={e => { importFile(e.target.files?.[0]); e.target.value = "" }} className="text-sm" data-testid="catalog-import" />
+      {list.length > 0 && <>
+        <div className="flex flex-wrap gap-2 items-center">
+          <input className={`${inputCls} flex-1 min-w-[180px]`} placeholder={`ค้นหาใน ${list.length} รายการ`} value={q} onChange={e => setQ(e.target.value)} aria-label="ค้นหาสินค้า" />
+          <button className={btnPri} disabled={busy || !changed} onClick={() => save(list, "บันทึกรายการสินค้าแล้ว")}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}บันทึกราคา</button>
+        </div>
+        <div className="max-h-[420px] overflow-y-auto space-y-1.5 pr-1">
+          {shown.slice(0, 200).map(({ it, i }) => (
+            <div key={it.n + "|" + it.v} className="grid grid-cols-[1fr_96px_40px] gap-2 items-center">
+              <span className="text-sm leading-snug">{it.n}{it.v && <span className="text-foreground/50"> ({it.v})</span>}</span>
+              <input type="number" min={0} step="0.01" className={inputCls} value={it.p || ""} placeholder="ราคา" aria-label="ราคา"
+                onChange={e => { const n = [...list]; n[i] = { ...it, p: Number(e.target.value) || 0 }; setList(n); setChanged(true) }} />
+              <button className="min-h-[44px] text-red-400 hover:text-red-300" aria-label="ลบสินค้า" onClick={() => { setList(list.filter((_, j) => j !== i)); setChanged(true) }}><Trash2 size={15} className="mx-auto" /></button>
+            </div>
+          ))}
+        </div>
+      </>}
     </div>
   )
 }

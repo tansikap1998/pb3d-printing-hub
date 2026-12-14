@@ -187,3 +187,70 @@ export function importBackup(j: any): { settings: SalesDocSettings | null; docs:
   }
   return { settings: j?.settings ? sanitizeSettings(j.settings) : null, docs }
 }
+
+// ─── Shopee product list for picking document items ─────────────────────────
+// Imported from a Shopee Seller Centre export (.xlsx/.csv) and kept in Settings → key "salesDocsCatalog".
+
+export interface CatalogItem { n: string; v: string; p: number }
+export const CATALOG_KEY = "salesDocsCatalog"
+export const CATALOG_MAX = 400
+/** A Sheets cell holds at most 50,000 characters. */
+export const CATALOG_MAX_CHARS = 48000
+
+export function sanitizeCatalog(list: unknown): CatalogItem[] {
+  const out: CatalogItem[] = []
+  const seen = new Set<string>()
+  for (const x of Array.isArray(list) ? list : []) {
+    const n = str((x as any)?.n, 200).trim(), v = str((x as any)?.v, 80).trim()
+    if (!n) continue
+    const k = n + "|" + v
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push({ n, v, p: Math.max(0, Math.round(num((x as any)?.p) * 100) / 100) })
+    if (out.length >= CATALOG_MAX) break
+  }
+  return out
+}
+
+/**
+ * Product rows of one Shopee export sheet. Finds the header row (ชื่อสินค้า / Product Name, and ราคา / Price
+ * when the file has prices), carries the product name down to its variation rows.
+ * The "ข้อมูลพื้นฐาน" (basic info) export has names only: those come back with price 0.
+ */
+export function parseCatalogRows(rows: string[][]): CatalogItem[] {
+  const NM = /ชื่อสินค้า|product[\s_]*name|^name$|^ชื่อ$/i, PR = /ราคา|price/i, VR = /ชื่อตัวเลือก|variation[\s_]*name|ตัวเลือก/i
+  for (let h = 0; h < Math.min(rows.length, 12); h++) {
+    const r = (rows[h] || []).map(c => String(c ?? "").trim())
+    const ni = r.findIndex(c => NM.test(c))
+    if (ni < 0 || /^et_/.test(r[ni])) continue
+    const pi = r.findIndex(c => PR.test(c) && !/ส่วนลด|discount|ทุน|cost|et_/i.test(c))
+    const vi = r.findIndex((c, i) => i !== ni && VR.test(c) && !/et_/.test(c))
+    const out: CatalogItem[] = []
+    let last = ""
+    for (const row of rows.slice(h + 1)) {
+      const own = String(row[ni] ?? "").trim()
+      const n = own || last
+      if (own) last = own
+      const p = pi < 0 ? 0 : Number(String(row[pi] ?? "").replace(/[^0-9.]/g, ""))
+      if (!n || NM.test(n) || (pi >= 0 && !p)) continue
+      out.push({ n, v: vi >= 0 ? String(row[vi] ?? "").trim() : "", p: p || 0 })
+    }
+    if (out.length) return sanitizeCatalog(out)
+  }
+  return []
+}
+
+/** Adds the imported rows: same name + option → takes the new price (unless the new file has none). */
+export function mergeCatalog(cur: CatalogItem[], incoming: CatalogItem[]): CatalogItem[] {
+  const map = new Map(cur.map(i => [i.n + "|" + i.v, i]))
+  for (const i of incoming) {
+    const k = i.n + "|" + i.v
+    const old = map.get(k)
+    map.set(k, { ...i, p: i.p || old?.p || 0 })
+    // a priced variation replaces the name-only placeholder of the same product
+    if (i.v && i.p) { const ph = map.get(i.n + "|"); if (ph && !ph.p) map.delete(i.n + "|") }
+  }
+  return sanitizeCatalog(Array.from(map.values()))
+}
+
+export const catalogLabel = (i: CatalogItem) => `${i.n}${i.v ? ` (${i.v})` : ""}${i.p ? ` — ${money(i.p)} ฿` : ""}`

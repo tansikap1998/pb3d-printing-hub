@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { isAdminRequest } from "@/lib/adminSession"
 import { db, SheetsNotConfigured, backendErrorResponse } from "@/lib/sheetsDb"
 import { DEFAULT_SETTINGS, sanitizeDoc, toRow, fromRow, numberPrefix } from "@/lib/salesDocs"
-import { isOldScript, OLD_SCRIPT_NOTE, readSettings } from "@/lib/salesDocsServer"
+import { isOldScript, OLD_SCRIPT_NOTE, readSettings, readCatalog } from "@/lib/salesDocsServer"
 
 export const dynamic = "force-dynamic"
 
@@ -10,12 +10,12 @@ export const dynamic = "force-dynamic"
 export async function GET() {
   if (!(await isAdminRequest())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   try {
-    const settings = await readSettings()
+    const [settings, catalog] = await Promise.all([readSettings(), readCatalog()])
     try {
       const docs = (await db.docs.list()).map(fromRow)
-      return NextResponse.json({ docs, settings, notes: [] })
+      return NextResponse.json({ docs, settings, catalog, notes: [] })
     } catch (e) {
-      if (isOldScript(e)) return NextResponse.json({ docs: [], settings, notes: [OLD_SCRIPT_NOTE], oldScript: true })
+      if (isOldScript(e)) return NextResponse.json({ docs: [], settings, catalog, notes: [OLD_SCRIPT_NOTE], oldScript: true })
       throw e
     }
   } catch (e) {

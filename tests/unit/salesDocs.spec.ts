@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test"
-import { mkdtempSync } from "fs"
+import { mkdtempSync, existsSync, readFileSync } from "fs"
 import { tmpdir } from "os"
 import path from "path"
 import { emulatorPost } from "../../lib/sheetsEmulator"
 import {
   bahtText, termsText, sanitizeDoc, sanitizeSettings, netTotal, toRow, fromRow, numberPrefix,
-  importBackup, blankDoc, DEFAULT_SETTINGS, addDays,
+  importBackup, blankDoc, DEFAULT_SETTINGS, addDays, parseCatalogRows, mergeCatalog, catalogLabel,
 } from "../../lib/salesDocs"
+import { readXlsxRows, readCsvRows } from "../../lib/xlsxRows"
 
 function sheet() {
   const file = path.join(mkdtempSync(path.join(tmpdir(), "pb3d-docs-")), "db.json")
@@ -67,4 +68,29 @@ test("sheet: running numbers per prefix, update keeps number and type, import sk
   expect(docs.map(d => d.id)).toEqual(["QT2569-0001", "QT2569-0005"])
   expect(s.call("docs.import", { docs: docs.map(toRow) }).added).toBe(1)
   expect(s.call("docs.create", { prefix: "QT2569-", doc: row }).doc.id).toBe("QT2569-0006")
+})
+
+test("shopee export → product list (names only, then priced variations replace the placeholder)", () => {
+  // header rows as in Seller Centre exports: internal keys, then Thai labels
+  const basic = [["et_title_product_id", "et_title_product_name"], ["รหัสสินค้า", "ชื่อสินค้า"], ["", ""], ["1", "ที่วางเมาส์ SKÅDIS"], ["2", "พวงกุญแจ Squid Game"]]
+  const a = parseCatalogRows(basic)
+  expect(a).toEqual([{ n: "ที่วางเมาส์ SKÅDIS", v: "", p: 0 }, { n: "พวงกุญแจ Squid Game", v: "", p: 0 }])
+  const sales = [["et_title_product_name", "et_title_variation_name", "et_title_variation_price"], ["ชื่อสินค้า", "ชื่อตัวเลือก", "ราคา"],
+    ["ที่วางเมาส์ SKÅDIS", "ขาว", "129"], ["", "ดำ", "139"]]
+  const b = parseCatalogRows(sales)
+  expect(b).toEqual([{ n: "ที่วางเมาส์ SKÅDIS", v: "ขาว", p: 129 }, { n: "ที่วางเมาส์ SKÅDIS", v: "ดำ", p: 139 }])
+  const m = mergeCatalog(a, b)
+  expect(m.map(catalogLabel)).toEqual(["พวงกุญแจ Squid Game", "ที่วางเมาส์ SKÅDIS (ขาว) — 129.00 ฿", "ที่วางเมาส์ SKÅDIS (ดำ) — 139.00 ฿"])
+  // a names-only file later never wipes prices
+  expect(mergeCatalog(m, a).find(i => i.v === "ขาว")?.p).toBe(129)
+  expect(readCsvRows('ชื่อสินค้า,ราคา\n"กล่อง, ใหญ่",59\r\n')).toEqual([["ชื่อสินค้า", "ราคา"], ["กล่อง, ใหญ่", "59"]])
+})
+
+test("reads a real Shopee basic-info .xlsx export", () => {
+  const file = "/tmp/shopee_basic.xlsx"
+  test.skip(!existsSync(file), "fixture not on this machine")
+  const sheets = readXlsxRows(readFileSync(file))
+  const items = sheets.map(parseCatalogRows).find(x => x.length) || []
+  expect(items.length).toBeGreaterThan(50)
+  expect(items.every(i => i.n && !i.p)).toBe(true)
 })

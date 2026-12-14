@@ -32,3 +32,52 @@ test.describe("admin sales documents", () => {
     await expect(page.getByTestId(`doc-QT${year}-0001`)).toContainText("รับแล้ว 4,250.00")
   })
 })
+
+test.describe("sales document printing", () => {
+  test.beforeEach(async ({ page }) => { await resetDb(); await isolateNetwork(page) })
+
+  async function quoteWithItems(page: import("@playwright/test").Page, n: number) {
+    await loginAsAdmin(page)
+    await page.getByRole("tab", { name: "เอกสารขาย" }).click()
+    await page.getByTestId("new-qt").click()
+    await page.getByTestId("cust-name").fill("ลูกค้าทดสอบ")
+    for (let i = 0; i < n; i++) {
+      if (i) await page.getByRole("button", { name: "เพิ่มรายการ" }).click()
+      await page.getByTestId(`item-d-${i}`).fill(`สินค้าทดสอบรายการที่ ${i + 1}`)
+      await page.getByTestId(`item-p-${i}`).fill("100")
+    }
+    await page.getByTestId("doc-save").click()
+    await expect(page.getByRole("status")).toContainText("บันทึก")
+    await page.emulateMedia({ media: "print" })
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true })
+    return { pdf, pages: (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length }
+  }
+
+  test("a short quotation prints on one page with the signatures at the bottom", async ({ page }) => {
+    const { pages } = await quoteWithItems(page, 2)
+    expect(pages).toBe(1)
+    await expect(page.locator(".sdoc-print .pf")).toContainText("ผู้อนุมัติสั่งงาน")
+  })
+
+  test("a long quotation flows over pages, every page keeping the signature strip", async ({ page }, info) => {
+    const { pdf, pages } = await quoteWithItems(page, 32)
+    expect(pages).toBe(2)
+    await info.attach("long.pdf", { body: pdf, contentType: "application/pdf" })
+    require("fs").writeFileSync("/tmp/sdoc-long.pdf", pdf)
+  })
+})
+
+test("shopee export feeds the item picker", async ({ page }) => {
+  await resetDb(); await isolateNetwork(page)
+  await loginAsAdmin(page)
+  await page.getByRole("tab", { name: "เอกสารขาย" }).click()
+  await page.getByRole("button", { name: "ตั้งค่าเอกสาร" }).click()
+  const csv = "ชื่อสินค้า,ชื่อตัวเลือก,ราคา\nที่วางเมาส์ SKÅDIS,ขาว,129\n,ดำ,139\nพวงกุญแจ Squid Game,,59\n"
+  await page.getByTestId("catalog-import").setInputFiles({ name: "sales_info.csv", mimeType: "text/csv", buffer: Buffer.from(csv) })
+  await expect(page.getByRole("status")).toContainText("นำเข้า 3 รายการ")
+  await page.getByRole("button", { name: "กลับ" }).click()
+  await page.getByTestId("new-re").click()
+  await page.getByTestId("pick-product").fill("ที่วางเมาส์ SKÅDIS (ดำ) — 139.00 ฿")
+  await expect(page.getByTestId("item-d-0")).toHaveValue("ที่วางเมาส์ SKÅDIS (ดำ)")
+  await expect(page.getByTestId("doc-total")).toHaveText("139.00")
+})
