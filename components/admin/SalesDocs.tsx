@@ -6,7 +6,7 @@ import {
   type SalesDoc, type SalesDocSettings, type DocType, type DocItem,
   DEFAULT_SETTINGS, STATUSES, DOC_NAME, PAY_METHODS, OPT_TEXT,
   blankDoc, netTotal, subtotal, termsText, bahtText, money, thaiDate, addDays, todayBangkok,
-  type CatalogItem, parseCatalogRows, mergeCatalog, catalogLabel,
+  type CatalogItem, parseCatalogRows, mergeCatalog,
 } from "@/lib/salesDocs"
 
 const inputCls =
@@ -188,7 +188,6 @@ export default function SalesDocs() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [q, setQ] = useState("")
   const [ft, setFt] = useState<"" | DocType>("")
-  const [pick, setPick] = useState("")
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
@@ -218,8 +217,8 @@ export default function SalesDocs() {
   const pickList = useMemo(() => {
     const names = new Set(catalog.map(c => c.n))
     return [
-      ...catalog.map(c => ({ label: catalogLabel(c), d: c.n + (c.v ? ` (${c.v})` : ""), p: c.p })),
-      ...products.filter(p => !names.has(p.name)).map(p => ({ label: `${p.name}${p.price ? ` — ${money(p.price)} ฿` : ""}`, d: p.name, p: Number(p.price) || 0 })),
+      ...catalog.map(c => ({ n: c.n, v: c.v, d: c.n + (c.v ? ` (${c.v})` : ""), p: c.p })),
+      ...products.filter(p => !names.has(p.name)).map(p => ({ n: p.name, v: "", d: p.name, p: Number(p.price) || 0 })),
     ]
   }, [catalog, products])
 
@@ -259,16 +258,12 @@ export default function SalesDocs() {
     })
   }
 
-  const onPick = (v: string) => {
-    setPick(v)
-    const p = pickList.find(x => x.label === v)
-    if (!p) return
+  const onPick = (p: PickItem) => {
     up(d => {
       const it = { d: p.d, q: 1, p: p.p }
       const last = d.items[d.items.length - 1]
       if (last && !last.d.trim() && !last.p) d.items[d.items.length - 1] = it; else d.items.push(it)
     })
-    setPick("")
   }
 
   // ── list ──
@@ -380,11 +375,7 @@ export default function SalesDocs() {
             </div>
 
             <p className="text-sm font-semibold border-t border-foreground/8 pt-4">รายการ</p>
-            <Field label="เลือกสินค้าจาก Shopee">
-              <input className={inputCls} list="sdoc-products" value={pick} onChange={e => onPick(e.target.value)} disabled={!pickList.length}
-                placeholder={pickList.length ? `พิมพ์ชื่อสินค้าเพื่อค้นหา (${pickList.length} รายการ)` : "ยังไม่มีรายการสินค้า: นำเข้าไฟล์จาก Shopee ที่ ตั้งค่าเอกสาร"} data-testid="pick-product" />
-              <datalist id="sdoc-products">{pickList.map(p => <option key={p.label} value={p.label} />)}</datalist>
-            </Field>
+            <ProductPicker items={pickList} onPick={onPick} />
             {refQuote && <div className="space-y-2">
               <p className="text-xs text-foreground/50">{refQuote.id} ยอด {money(netTotal(refQuote))} · รับแล้ว {money(paidFor(docs, refQuote.id, cur.id))}</p>
               <div className="flex flex-wrap gap-2">
@@ -438,6 +429,86 @@ export default function SalesDocs() {
   )
 
   function confirmLeave() { return window.confirm("ยังไม่ได้บันทึก ออกจากหน้านี้เลยไหม?") }
+}
+
+interface PickItem { n: string; v: string; d: string; p: number }
+
+/**
+ * Searchable product list that shows every name in full (a native <datalist> cuts long
+ * Shopee titles off): one block per product, its options and prices underneath.
+ */
+function ProductPicker({ items, onPick }: { items: PickItem[]; onPick: (p: PickItem) => void }) {
+  const [q, setQ] = useState("")
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener("mousedown", close)
+    return () => document.removeEventListener("mousedown", close)
+  }, [open])
+
+  const groups = useMemo(() => {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+    const map = new Map<string, PickItem[]>()
+    for (const it of items) {
+      const hay = (it.n + " " + it.v).toLowerCase()
+      if (words.every(w => hay.includes(w))) map.set(it.n, [...(map.get(it.n) || []), it])
+    }
+    return Array.from(map.entries())
+  }, [items, q])
+  const shown = groups.slice(0, 40)
+  const pick = (it: PickItem) => { onPick(it); setQ(""); setOpen(false) }
+
+  return (
+    <div ref={box} className="relative">
+      <Field label="เลือกสินค้าจาก Shopee">
+        <input className={inputCls} value={q} disabled={!items.length} data-testid="pick-product"
+          placeholder={items.length ? `พิมพ์ชื่อสินค้าเพื่อค้นหา (${items.length} รายการ)` : "ยังไม่มีรายการสินค้า: นำเข้าไฟล์จาก Shopee ที่ ตั้งค่าเอกสาร"}
+          onFocus={() => setOpen(true)} onChange={e => { setQ(e.target.value); setOpen(true) }}
+          onKeyDown={e => {
+            if (e.key === "Escape") setOpen(false)
+            if (e.key === "ArrowDown") { e.preventDefault(); box.current?.querySelector<HTMLButtonElement>("[data-pick]")?.focus() }
+          }} />
+      </Field>
+      {open && items.length > 0 && (
+        <div className="absolute z-30 left-0 right-0 mt-1 max-h-[60vh] overflow-y-auto rounded-2xl border border-foreground/15 bg-background shadow-xl p-2 space-y-2"
+          role="listbox" data-testid="pick-list"
+          onKeyDown={e => {
+            const btns = Array.from(box.current?.querySelectorAll<HTMLButtonElement>("[data-pick]") || [])
+            const i = btns.indexOf(document.activeElement as HTMLButtonElement)
+            if (e.key === "ArrowDown") { e.preventDefault(); btns[Math.min(i + 1, btns.length - 1)]?.focus() }
+            if (e.key === "ArrowUp") { e.preventDefault(); i <= 0 ? box.current?.querySelector("input")?.focus() : btns[i - 1]?.focus() }
+            if (e.key === "Escape") setOpen(false)
+          }}>
+          {!shown.length && <p className="text-sm text-foreground/45 px-2 py-3">ไม่พบสินค้าที่ค้นหา</p>}
+          {shown.map(([name, opts]) => (
+            <div key={name} className="rounded-xl bg-foreground/[0.03] p-2">
+              {opts.length === 1 && !opts[0].v ? (
+                <button type="button" data-pick role="option" aria-selected={false} onClick={() => pick(opts[0])}
+                  className="w-full text-left rounded-lg px-2 py-2 hover:bg-foreground/[0.06] focus:bg-foreground/[0.08] outline-none flex justify-between gap-3">
+                  <span className="text-sm leading-snug whitespace-normal break-words">{name}</span>
+                  <span className="text-sm font-medium shrink-0">{opts[0].p ? `${money(opts[0].p)} ฿` : "—"}</span>
+                </button>
+              ) : <>
+                <p className="text-sm font-medium leading-snug whitespace-normal break-words px-2 pt-1 pb-1.5">{name}</p>
+                <div className="grid gap-1">
+                  {opts.map(o => (
+                    <button key={o.v} type="button" data-pick role="option" aria-selected={false} onClick={() => pick(o)}
+                      className="w-full text-left rounded-lg px-3 py-2 min-h-[40px] border border-foreground/8 hover:border-foreground/25 hover:bg-foreground/[0.06] focus:bg-foreground/[0.08] outline-none flex justify-between gap-3">
+                      <span className="text-sm leading-snug whitespace-normal break-words">{o.v || "ไม่มีตัวเลือก"}</span>
+                      <span className="text-sm font-medium shrink-0">{o.p ? `${money(o.p)} ฿` : "—"}</span>
+                    </button>
+                  ))}
+                </div>
+              </>}
+            </div>
+          ))}
+          {groups.length > shown.length && <p className="text-xs text-foreground/45 px-2 py-1">แสดง {shown.length} จาก {groups.length} สินค้า พิมพ์คำค้นเพิ่มเพื่อหาให้แคบลง</p>}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function SettingsPanel({ settings, onBack, onSaved, onImported, msg, flash, catalog, setCatalog }: {
