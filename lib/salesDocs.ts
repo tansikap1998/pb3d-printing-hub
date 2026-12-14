@@ -193,9 +193,16 @@ export function importBackup(j: any): { settings: SalesDocSettings | null; docs:
 
 export interface CatalogItem { n: string; v: string; p: number }
 export const CATALOG_KEY = "salesDocsCatalog"
-export const CATALOG_MAX = 400
-/** A Sheets cell holds at most 50,000 characters. */
-export const CATALOG_MAX_CHARS = 48000
+export const CATALOG_MAX = 1500
+/** A Sheets cell holds at most 50,000 characters, so a long list is split over keys salesDocsCatalog, salesDocsCatalog_2, … */
+export const CATALOG_CHUNK_CHARS = 45000
+export const CATALOG_MAX_CHUNKS = 6
+export const catalogKey = (i: number) => (i ? `${CATALOG_KEY}_${i + 1}` : CATALOG_KEY)
+export function splitChunks(json: string): string[] {
+  const out: string[] = []
+  for (let i = 0; i < json.length; i += CATALOG_CHUNK_CHARS) out.push(json.slice(i, i + CATALOG_CHUNK_CHARS))
+  return out.length ? out : [""]
+}
 
 export function sanitizeCatalog(list: unknown): CatalogItem[] {
   const out: CatalogItem[] = []
@@ -224,7 +231,10 @@ export function parseCatalogRows(rows: string[][]): CatalogItem[] {
     const ni = r.findIndex(c => NM.test(c))
     if (ni < 0 || /^et_/.test(r[ni])) continue
     const pi = r.findIndex(c => PR.test(c) && !/ส่วนลด|discount|ทุน|cost|et_/i.test(c))
-    const vi = r.findIndex((c, i) => i !== ni && VR.test(c) && !/et_/.test(c))
+    // the option's name, never its id column ("รหัสตัวเลือกสินค้า" / variation id)
+    const isVar = (c: string, i: number) => i !== ni && VR.test(c) && !/et_|รหัส|\bid\b|sku/i.test(c)
+    const vi = r.findIndex((c, i) => isVar(c, i) && /ชื่อ|name/i.test(c)) >= 0
+      ? r.findIndex((c, i) => isVar(c, i) && /ชื่อ|name/i.test(c)) : r.findIndex(isVar)
     const out: CatalogItem[] = []
     let last = ""
     for (const row of rows.slice(h + 1)) {

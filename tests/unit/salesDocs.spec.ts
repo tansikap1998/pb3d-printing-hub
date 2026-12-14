@@ -75,8 +75,10 @@ test("shopee export → product list (names only, then priced variations replace
   const basic = [["et_title_product_id", "et_title_product_name"], ["รหัสสินค้า", "ชื่อสินค้า"], ["", ""], ["1", "ที่วางเมาส์ SKÅDIS"], ["2", "พวงกุญแจ Squid Game"]]
   const a = parseCatalogRows(basic)
   expect(a).toEqual([{ n: "ที่วางเมาส์ SKÅDIS", v: "", p: 0 }, { n: "พวงกุญแจ Squid Game", v: "", p: 0 }])
-  const sales = [["et_title_product_name", "et_title_variation_name", "et_title_variation_price"], ["ชื่อสินค้า", "ชื่อตัวเลือก", "ราคา"],
-    ["ที่วางเมาส์ SKÅDIS", "ขาว", "129"], ["", "ดำ", "139"]]
+  // as in the real sales-info export: the option's id column comes before its name column
+  const sales = [["et_title_product_name", "et_title_variation_id", "et_title_variation_name", "et_title_variation_price"],
+    ["ชื่อสินค้า", "รหัสตัวเลือกสินค้า", "ชื่อตัวเลือกสินค้า", "ราคา"],
+    ["ที่วางเมาส์ SKÅDIS", "416479878708", "ขาว", "129"], ["", "416479878709", "ดำ", "139"]]
   const b = parseCatalogRows(sales)
   expect(b).toEqual([{ n: "ที่วางเมาส์ SKÅDIS", v: "ขาว", p: 129 }, { n: "ที่วางเมาส์ SKÅDIS", v: "ดำ", p: 139 }])
   const m = mergeCatalog(a, b)

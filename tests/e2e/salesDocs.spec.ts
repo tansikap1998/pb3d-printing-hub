@@ -81,3 +81,23 @@ test("shopee export feeds the item picker", async ({ page }) => {
   await expect(page.getByTestId("item-d-0")).toHaveValue("ที่วางเมาส์ SKÅDIS (ดำ)")
   await expect(page.getByTestId("doc-total")).toHaveText("139.00")
 })
+
+test("a long Shopee list (over one Sheets cell) survives a reload", async ({ page }) => {
+  await resetDb(); await isolateNetwork(page)
+  await loginAsAdmin(page)
+  await page.getByRole("tab", { name: "เอกสารขาย" }).click()
+  await page.getByRole("button", { name: "ตั้งค่าเอกสาร" }).click()
+  const long = "สินค้าทดสอบชื่อยาวมากสำหรับทดสอบการแบ่งเก็บข้อมูลหลายช่องใน Google Sheet ".repeat(2)
+  const rows = ["ชื่อสินค้า,รหัสตัวเลือกสินค้า,ชื่อตัวเลือกสินค้า,ราคา"]
+  for (let i = 1; i <= 120; i++) for (const c of ["ขาว", "ดำ", "ชมพู"]) rows.push(`${long}${i},9${i},${c},${100 + i}`)
+  await page.getByTestId("catalog-import").setInputFiles({ name: "sales_info.csv", mimeType: "text/csv", buffer: Buffer.from(rows.join("\n")) })
+  await expect(page.getByRole("status")).toContainText("นำเข้า 360 รายการ")
+  const keys = sheetTabs()["Settings"].map(r => r[0])
+  expect(keys).toEqual(expect.arrayContaining(["salesDocsCatalog", "salesDocsCatalog_2"]))
+  await page.reload()
+  await page.getByRole("tab", { name: "เอกสารขาย" }).click()
+  await page.getByTestId("new-qt").click()
+  await expect(page.getByTestId("pick-product")).toHaveAttribute("placeholder", /360 รายการ/)
+  await page.getByTestId("pick-product").fill(`${long}120 (ชมพู) — 220.00 ฿`)
+  await expect(page.getByTestId("doc-total")).toHaveText("220.00")
+})

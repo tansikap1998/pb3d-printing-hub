@@ -1,5 +1,5 @@
 import { db } from "./sheetsDb"
-import { SETTINGS_KEY, DEFAULT_SETTINGS, sanitizeSettings, type SalesDocSettings, CATALOG_KEY, sanitizeCatalog, type CatalogItem } from "./salesDocs"
+import { SETTINGS_KEY, DEFAULT_SETTINGS, sanitizeSettings, type SalesDocSettings, CATALOG_MAX_CHUNKS, catalogKey, sanitizeCatalog, splitChunks, type CatalogItem } from "./salesDocs"
 
 // Older Code.gs deployments don't know the docs.* actions yet
 export const isOldScript = (e: unknown) => /unknown action/.test(String((e as Error)?.message ?? ""))
@@ -12,7 +12,23 @@ export async function readSettings(): Promise<SalesDocSettings> {
 }
 
 export async function readCatalog(): Promise<CatalogItem[]> {
-  const raw = await db.settings.get(CATALOG_KEY)
-  if (!raw) return []
-  try { return sanitizeCatalog(JSON.parse(raw)) } catch { return [] }
+  let json = ""
+  for (let i = 0; i < CATALOG_MAX_CHUNKS; i++) {
+    const part = await db.settings.get(catalogKey(i))
+    if (!part) break
+    json += part
+  }
+  if (!json) return []
+  try { return sanitizeCatalog(JSON.parse(json)) } catch { return [] }
+}
+
+/** Writes the list over as many Settings keys as it needs and empties the ones left over. */
+export async function writeCatalog(items: CatalogItem[]): Promise<void> {
+  const chunks = splitChunks(JSON.stringify(items))
+  if (chunks.length > CATALOG_MAX_CHUNKS) throw new Error("catalog too long")
+  for (let i = 0; i < CATALOG_MAX_CHUNKS; i++) {
+    const v = chunks[i] ?? ""
+    if (v || i < chunks.length || (await db.settings.get(catalogKey(i)))) await db.settings.set(catalogKey(i), v)
+    if (!v && i >= chunks.length) break
+  }
 }
