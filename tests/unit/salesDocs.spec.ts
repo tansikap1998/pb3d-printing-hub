@@ -5,7 +5,7 @@ import path from "path"
 import { emulatorPost } from "../../lib/sheetsEmulator"
 import {
   bahtText, termsText, sanitizeDoc, sanitizeSettings, netTotal, toRow, fromRow, numberPrefix,
-  importBackup, blankDoc, DEFAULT_SETTINGS, addDays, parseCatalogRows, mergeCatalog, catalogLabel,
+  importBackup, blankDoc, DEFAULT_SETTINGS, addDays, parseCatalogRows, mergeCatalog, catalogLabel, parsePastedCatalog, addNewCatalog,
 } from "../../lib/salesDocs"
 import { readXlsxRows, readCsvRows } from "../../lib/xlsxRows"
 
@@ -95,4 +95,16 @@ test("reads a real Shopee basic-info .xlsx export", () => {
   const items = sheets.map(parseCatalogRows).find(x => x.length) || []
   expect(items.length).toBeGreaterThan(50)
   expect(items.every(i => i.n && !i.p)).toBe(true)
+})
+
+test("pasted items: prices, options, no duplicates", () => {
+  const got = parsePastedCatalog("ขาตั้ง สกัวดิส ตัวเลือกสินค้า: 2,ดำ\n\nEpson 003 Box BK | 250\nค่าบริการซ่อม\t1,200\nCanon 790 BK Box")
+  expect(got).toEqual([
+    { n: "ขาตั้ง สกัวดิส", v: "2,ดำ", p: 0 }, { n: "Epson 003 Box BK", v: "", p: 250 },
+    { n: "ค่าบริการซ่อม", v: "", p: 1200 }, { n: "Canon 790 BK Box", v: "", p: 0 },
+  ])
+  const r = addNewCatalog([{ n: "canon 790  BK Box", v: "", p: 300 }], got)
+  expect(r.added.map(i => i.n)).toEqual(["ขาตั้ง สกัวดิส", "Epson 003 Box BK", "ค่าบริการซ่อม"])
+  expect(r.skipped.map(i => i.n)).toEqual(["Canon 790 BK Box"])
+  expect(r.items[0].p).toBe(300)
 })

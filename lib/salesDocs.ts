@@ -264,3 +264,36 @@ export function mergeCatalog(cur: CatalogItem[], incoming: CatalogItem[]): Catal
 }
 
 export const catalogLabel = (i: CatalogItem) => `${i.n}${i.v ? ` (${i.v})` : ""}${i.p ? ` — ${money(i.p)} ฿` : ""}`
+
+/**
+ * Items typed or pasted one per line: "name", "name | 120" or "name<TAB>120".
+ * "…ตัวเลือกสินค้า: 2,ดำ" at the end of a line becomes the option.
+ */
+export function parsePastedCatalog(text: string): CatalogItem[] {
+  const out: CatalogItem[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.trim()
+    if (!line) continue
+    let p = 0
+    const m = line.match(/^(.*?)\s*(?:\||\t)\s*฿?\s*([\d,]+(?:\.\d+)?)\s*(?:บาท|฿)?\s*$/)
+    if (m) { line = m[1].trim(); p = Number(m[2].replace(/,/g, "")) || 0 }
+    let v = ""
+    const o = line.match(/^(.*?)\s*ตัวเลือกสินค้า\s*:\s*(.+)$/)
+    if (o) { line = o[1].trim(); v = o[2].trim() }
+    if (line) out.push({ n: line, v, p })
+  }
+  return sanitizeCatalog(out)
+}
+
+const normKey = (i: CatalogItem) => (i.n + "|" + i.v).toLowerCase().replace(/\s+/g, " ").trim()
+/** Adds only items that are not in the list yet (same name and option, ignoring case and spacing). */
+export function addNewCatalog(cur: CatalogItem[], incoming: CatalogItem[]): { items: CatalogItem[]; added: CatalogItem[]; skipped: CatalogItem[] } {
+  const have = new Set(cur.map(normKey))
+  const added: CatalogItem[] = [], skipped: CatalogItem[] = []
+  for (const i of incoming) {
+    const k = normKey(i)
+    if (have.has(k)) skipped.push(i)
+    else { have.add(k); added.push(i) }
+  }
+  return { items: sanitizeCatalog([...cur, ...added]), added, skipped }
+}

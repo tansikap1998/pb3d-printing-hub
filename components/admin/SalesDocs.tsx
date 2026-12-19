@@ -6,7 +6,7 @@ import {
   type SalesDoc, type SalesDocSettings, type DocType, type DocItem,
   DEFAULT_SETTINGS, STATUSES, DOC_NAME, PAY_METHODS, OPT_TEXT,
   blankDoc, netTotal, subtotal, termsText, bahtText, money, thaiDate, addDays, todayBangkok,
-  type CatalogItem, parseCatalogRows, mergeCatalog,
+  type CatalogItem, parseCatalogRows, mergeCatalog, parsePastedCatalog, addNewCatalog,
 } from "@/lib/salesDocs"
 
 const inputCls =
@@ -580,7 +580,16 @@ function CatalogPanel({ catalog, setCatalog, flash }: { catalog: CatalogItem[]; 
   const [q, setQ] = useState("")
   const [busy, setBusy] = useState(false)
   const [changed, setChanged] = useState(false)
+  const [paste, setPaste] = useState("")
   useEffect(() => { setList(catalog); setChanged(false) }, [catalog])
+  const addPasted = async () => {
+    const incoming = parsePastedCatalog(paste)
+    if (!incoming.length) return
+    const { items, added, skipped } = addNewCatalog(list, incoming)
+    if (!added.length) { flash(true, `ทุกรายการมีอยู่แล้ว (${skipped.length})`); return }
+    await save(items, `เพิ่ม ${added.length} รายการ${skipped.length ? ` · ข้าม ${skipped.length} ที่มีอยู่แล้ว` : ""}`)
+    setPaste("")
+  }
 
   const save = async (items: CatalogItem[], okText: string) => {
     setBusy(true)
@@ -612,6 +621,10 @@ function CatalogPanel({ catalog, setCatalog, flash }: { catalog: CatalogItem[]; 
       <p className="text-sm font-semibold flex items-center gap-2"><Upload size={15} />สินค้า Shopee สำหรับเลือกเป็นรายการในเอกสาร</p>
       <p className="text-xs text-foreground/45">Shopee Seller Centre → สินค้าของฉัน → แก้ไขสินค้าแบบชุด → เลือก “ข้อมูลการขาย” (มีราคาและตัวเลือกสินค้า) → ดาวน์โหลด แล้วนำไฟล์ .xlsx มาใส่ที่นี่ สินค้าเดิมจะอัปเดตราคาให้</p>
       <input type="file" accept=".xlsx,.csv" disabled={busy} onChange={e => { importFile(e.target.files?.[0]); e.target.value = "" }} className="text-sm" data-testid="catalog-import" />
+      <Field label="หรือเพิ่มเอง: วางรายการ บรรทัดละ 1 รายการ ใส่ราคาด้วยได้แบบ “ชื่อสินค้า | 120” (รายการที่มีอยู่แล้วจะไม่ซ้ำ)">
+        <textarea rows={4} className={inputCls} value={paste} onChange={e => setPaste(e.target.value)} placeholder={"Epson 003 Box BK | 250\nค่าบริการซ่อม"} data-testid="catalog-paste" />
+      </Field>
+      <button className={btn} disabled={busy || !paste.trim()} onClick={addPasted} data-testid="catalog-add"><Plus size={15} />เพิ่มรายการ</button>
       {list.length > 0 && <>
         <div className="flex flex-wrap gap-2 items-center">
           <input className={`${inputCls} flex-1 min-w-[180px]`} placeholder={`ค้นหาใน ${list.length} รายการ`} value={q} onChange={e => setQ(e.target.value)} aria-label="ค้นหาสินค้า" />

@@ -104,3 +104,16 @@ test("a long Shopee list (over one Sheets cell) survives a reload", async ({ pag
   await page.getByRole("option", { name: /ชมพู\s*220\.00 ฿/ }).click()
   await expect(page.getByTestId("doc-total")).toHaveText("220.00")
 })
+
+test("items can be pasted in, existing ones are not added twice", async ({ page }) => {
+  await resetDb(); await isolateNetwork(page)
+  await loginAsAdmin(page)
+  await page.getByRole("tab", { name: "เอกสารขาย" }).click()
+  await page.getByRole("button", { name: "ตั้งค่าเอกสาร" }).click()
+  await page.getByTestId("catalog-paste").fill("Epson 003 Box BK | 250\nค่าบริการซ่อม")
+  await page.getByTestId("catalog-add").click()
+  await expect(page.getByRole("status")).toContainText("เพิ่ม 2 รายการ")
+  await page.getByTestId("catalog-paste").fill("ค่าบริการซ่อม\nCanon 790 BK Box")
+  await page.getByTestId("catalog-add").click()
+  await expect(page.getByRole("status")).toContainText("เพิ่ม 1 รายการ · ข้าม 1 ที่มีอยู่แล้ว")
+})
