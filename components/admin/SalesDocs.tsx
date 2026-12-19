@@ -457,7 +457,7 @@ function ProductPicker({ items, onPick }: { items: PickItem[]; onPick: (p: PickI
     }
     return Array.from(map.entries())
   }, [items, q])
-  const shown = groups.slice(0, 40)
+  const shown = groups
   const pick = (it: PickItem) => { onPick(it); setQ(""); setOpen(false) }
 
   return (
