@@ -94,11 +94,13 @@ test.describe("Admin orders", () => {
     expect(slip.headers()["content-type"]).toBe("image/png")
     expect((await slip.body()).subarray(1, 4).toString()).toBe("PNG")
 
-    await r.getByRole("button", { name: "✓ Confirm" }).click()
+    await expect(r.getByTestId("payment-proof")).toContainText("มีสลิปแล้ว")
+    page.once("dialog", d => { expect(d.message()).toContain("สลิป"); d.accept() })
+    await r.getByRole("button", { name: "✓ ยืนยันรับเงินแล้ว" }).click()
     await expect(r.getByText("ยืนยันแล้ว")).toBeVisible()
     expect((await adminGetOrder(page, id)).status).toBe("confirmed")
     expect((await adminGetOrder(page, id)).has_slip).toBe(true) // slip survives a status update
-    await expect(r.getByRole("button", { name: "✓ Confirm" })).toBeDisabled()
+    await expect(r.getByRole("button", { name: "✓ ยืนยันรับเงินแล้ว" })).toBeDisabled()
 
     await r.getByRole("button", { name: "⬡ Printing" }).click()
     await expect(r.getByText("กำลังพิมพ์")).toBeVisible()
@@ -127,6 +129,27 @@ test.describe("Admin orders", () => {
     await expect(row(page, id).getByRole("button", { name: "✕ Cancel" })).toBeDisabled()
   })
 
+  test("marking paid with no slip or Shopee number warns first; cancelling the warning changes nothing", async ({ page, request }) => {
+    const id = await createOrder(request)
+    await page.reload()
+    const r = row(page, id)
+    await r.getByText("ลูกค้า ทดสอบ").click()
+    await expect(r.getByTestId("payment-proof")).toContainText("ยังไม่มีหลักฐาน")
+    page.once("dialog", d => { expect(d.message()).toContain("ยังไม่ได้ส่งสลิป"); d.dismiss() })
+    await r.getByRole("button", { name: "✓ ยืนยันรับเงินแล้ว" }).click()
+    await page.waitForTimeout(300)
+    expect((await adminGetOrder(page, id)).status).toBe("pending")
+    // jumping straight to "Printing" also counts as marking it paid
+    page.once("dialog", d => { expect(d.message()).toContain("ยังไม่ได้ส่งสลิป"); d.dismiss() })
+    await r.getByRole("button", { name: "⬡ Printing" }).click()
+    await page.waitForTimeout(300)
+    expect((await adminGetOrder(page, id)).status).toBe("pending")
+    page.once("dialog", d => d.accept())
+    await r.getByRole("button", { name: "✓ ยืนยันรับเงินแล้ว" }).click()
+    await expect(r.getByText("ยืนยันแล้ว")).toBeVisible()
+    expect((await adminGetOrder(page, id)).status).toBe("confirmed")
+  })
+
   test("cancel asks for confirmation and locks the order", async ({ page, request }) => {
     const id = await createOrder(request)
     await page.reload()
@@ -138,7 +161,7 @@ test.describe("Admin orders", () => {
     page.once("dialog", d => d.accept())
     await r.getByRole("button", { name: "✕ Cancel" }).click()
     await expect(r.getByText("ยกเลิก", { exact: true })).toBeVisible()
-    for (const b of ["✓ Confirm", "⬡ Printing", "→ Ship", "✓ Delivered", "✕ Cancel"])
+    for (const b of ["✓ ยืนยันรับเงินแล้ว", "⬡ Printing", "→ Ship", "✓ Delivered", "✕ Cancel"])
       await expect(r.getByRole("button", { name: b })).toBeDisabled()
     // a cancelled order no longer accepts a slip
     const late = await request.post(`/api/orders/${id}/slip`, { multipart: { file: { name: "s.png", mimeType: "image/png", buffer: Buffer.from("x") } } })

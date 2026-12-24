@@ -181,6 +181,17 @@ export default function AdminPage() {
       : null
     if (newStatus === "shipped" && !tracking && current?.delivery.method !== "pickup") { alert("กรุณากรอกเลขพัสดุก่อน"); return }
     if (newStatus === "cancelled" && !confirm("ยืนยันการยกเลิกคำสั่งซื้อนี้?")) return
+    // confirming — or skipping ahead to printing/shipping — marks an unpaid order as paid
+    const unpaid = current && ["reviewing", "pending", "awaiting_verification"].includes(current.status)
+    if (unpaid && current && newStatus !== "cancelled") {
+      // marking an order paid e-mails the customer "ชำระเงินแล้ว": make sure the money is really in
+      const amount = `฿${Number(current.pricing.total || 0).toLocaleString()}`
+      const proof = current.review.shopeeRef ? `เลขคำสั่งซื้อ Shopee ${current.review.shopeeRef}` : current.hasSlip ? "สลิปโอนเงิน" : ""
+      const msg = proof
+        ? `ลูกค้าส่ง${proof}มาแล้ว\nตรวจแล้วว่าเงิน ${amount} เข้าบัญชี / Shopee จริงใช่ไหม?\n\nระบบจะส่งอีเมลบอกลูกค้าว่า "ชำระเงินแล้ว"`
+        : `⚠ ลูกค้ายังไม่ได้ส่งสลิปหรือเลขคำสั่งซื้อ Shopee\nได้รับเงิน ${amount} แล้วจริงใช่ไหม (เช่น โอนมาทาง LINE)?\n\nระบบจะส่งอีเมลบอกลูกค้าว่า "ชำระเงินแล้ว"`
+      if (!confirm(msg)) return
+    }
     setUpdatingId(id)
     try {
       await adminPatch(id, { status: newStatus, ...(tracking ? { trackingNumber: tracking } : {}) })
@@ -458,9 +469,16 @@ export default function AdminPage() {
                     </div>
 
                     {/* Action buttons */}
+                    {(order.status === "pending" || order.status === "awaiting_verification") && (
+                      <p data-testid="payment-proof" className={`text-sm ${order.hasSlip || order.review.shopeeRef ? "text-emerald-400" : "text-amber-400"}`}>
+                        {order.review.shopeeRef ? `หลักฐานการชำระ: Shopee ${order.review.shopeeRef} · ตรวจในแอป Shopee Seller ก่อนกดยืนยันรับเงิน`
+                          : order.hasSlip ? "หลักฐานการชำระ: มีสลิปแล้ว · เช็กยอดเงินเข้าบัญชีก่อนกดยืนยันรับเงิน"
+                          : "ยังไม่มีหลักฐานการชำระ · รอลูกค้าแนบสลิปหรือแจ้งเลข Shopee"}
+                      </p>
+                    )}
                     <div className="flex flex-wrap gap-2.5">
                       {[
-                        { s: "confirmed", label: "✓ Confirm",   cls: "border-blue-400/25 text-blue-400 hover:bg-blue-400",    idx: 0 },
+                        { s: "confirmed", label: "✓ ยืนยันรับเงินแล้ว",   cls: "border-blue-400/25 text-blue-400 hover:bg-blue-400",    idx: 0 },
                         { s: "printing",  label: "⬡ Printing",  cls: "border-purple-400/25 text-purple-400 hover:bg-purple-400", idx: 1 },
                         { s: "finishing", label: "✦ เก็บงาน",   cls: "border-fuchsia-400/25 text-fuchsia-400 hover:bg-fuchsia-400", idx: 2 },
                         { s: "shipped",   label: "→ Ship",      cls: "border-orange-400/25 text-orange-400 hover:bg-orange-400", idx: 2 },
