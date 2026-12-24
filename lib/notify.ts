@@ -34,18 +34,21 @@ function itemsTable(o: Partial<Order>) {
 }
 
 /** Customer: the order's status changed (or it was just placed). */
-export async function notifyCustomer(o: Order, origin: string) {
+export async function notifyCustomer(o: Order, origin: string, kind: "status" | "payment" | "message" = "status") {
   const status = o.status as OrderStatus
   const no = orderNo(o.id)
   const href = `${origin}/checkout/${o.id}`
   const lines: string[] = [`<p>สถานะคำสั่งซื้อ <b>#${no}</b>: <b>${esc(STATUS_LABELS[status] ?? status)}</b></p>`]
+  if (kind === "payment") lines.push(`<p><b>ร้านยังไม่ได้รับการชำระเงินสำหรับคำสั่งซื้อนี้</b> กรุณาชำระและแนบสลิป (หรือแจ้งเลขคำสั่งซื้อ Shopee) ที่ลิงก์ด้านล่าง ร้านจะเริ่มพิมพ์เมื่อได้รับเงินแล้ว</p>`)
   if (status === "reviewing") lines.push(`<p>ร้านได้รับไฟล์แล้ว จะตรวจไฟล์และยืนยันราคาให้เร็วที่สุด ราคาประมาณการ ${baht(o.total_price)}</p>`)
   if (status === "pending") lines.push(`<p>ร้านยืนยันราคาแล้ว กรุณาชำระเงินผ่าน PromptPay/โอน หรือสั่งผ่าน Shopee ได้ที่ลิงก์ด้านล่าง</p>`, itemsTable(o))
   if (o.shop_note) lines.push(`<p style="background:#f5f5f5;padding:10px;border-radius:8px">ข้อความจากร้าน: ${esc(o.shop_note)}</p>`)
   if (status === "shipped" && o.tracking_number) lines.push(`<p>เลขพัสดุ: <b>${esc(o.tracking_number)}</b></p>`)
   if (o.expected_date && !["delivered", "cancelled"].includes(status)) lines.push(`<p>คาดว่าจะได้รับ: ${esc(o.expected_date)}</p>`)
-  return sendMail(o.customer_email, `[PB3D] #${no} ${STATUS_LABELS[status] ?? status}`,
-    layout(STATUS_LABELS[status] ?? status, lines.join(""), { href, label: status === "pending" ? "ชำระเงิน" : "ดูสถานะคำสั่งซื้อ" }))
+  const title = kind === "payment" ? "แจ้งชำระเงิน" : kind === "message" ? "ข้อความจากร้าน" : (STATUS_LABELS[status] ?? status)
+  const subject = kind === "status" ? `[PB3D] #${no} ${title}` : `[PB3D] #${no} ${title}${kind === "payment" ? ` ยอด ${baht(o.total_price)}` : ""}`
+  return sendMail(o.customer_email, subject,
+    layout(title, lines.join(""), { href, label: status === "pending" ? "ชำระเงิน" : "ดูสถานะคำสั่งซื้อ" }))
 }
 
 /** Shop: something needs attention (new order, payment, no-file request). One e-mail per shop address. */
