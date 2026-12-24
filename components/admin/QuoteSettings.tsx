@@ -187,7 +187,7 @@ export default function QuoteSettings() {
           <Field label="ราคาต่อชิ้นใน Shopee (฿)"><Num value={cfg.payment.shopeeUnitPrice} onChange={v => up(c => { c.payment.shopeeUnitPrice = v; return c })} /></Field>
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
-          <Field label="อีเมลร้าน (รับแจ้งเตือนออเดอร์ใหม่)"><input className={inputCls} type="email" value={cfg.contact.shopEmail} data-testid="qs-shop-email" onChange={e => up(c => { c.contact.shopEmail = e.target.value; return c })} /></Field>
+          <Field label="อีเมลร้าน (รับแจ้งเตือนออเดอร์ใหม่ · ใส่ได้หลายอีเมล คั่นด้วย ,)"><input className={inputCls} type="text" inputMode="email" placeholder="shop@gmail.com, partner@gmail.com" value={cfg.contact.shopEmail} data-testid="qs-shop-email" onChange={e => up(c => { c.contact.shopEmail = e.target.value; return c })} /></Field>
           <Field label="ลิงก์ LINE OA"><input className={inputCls} value={cfg.contact.lineUrl} onChange={e => up(c => { c.contact.lineUrl = e.target.value; return c })} /></Field>
         </div>
       </section>

@@ -58,6 +58,7 @@ export interface QuoteConfig {
     shopeeUrl: string
     shopeeUnitPrice: number
   }
+  /** shopEmail: one or more addresses, comma-separated; each gets the shop notifications */
   contact: { shopEmail: string; lineUrl: string }
 }
 
@@ -112,6 +113,15 @@ export const DEFAULT_QUOTE_CONFIG: QuoteConfig = {
   contact: { shopEmail: "", lineUrl: "https://lin.ee/R8Vd7q5" },
 }
 
+/** "a@x.com, b@y.com" → valid, de-duplicated addresses (at most 10). */
+export function shopEmailList(v: string): string[] {
+  const out: string[] = []
+  for (const e of String(v || "").split(/[\s,;]+/)) {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !out.some(x => x.toLowerCase() === e.toLowerCase())) out.push(e)
+  }
+  return out.slice(0, 10)
+}
+
 const n = (v: unknown, d: number, lo = 0, hi = 1e9) => {
   const x = typeof v === "number" ? v : Number(v)
   return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d
@@ -156,7 +166,7 @@ export function sanitizeQuoteConfig(input: unknown): QuoteConfig {
     pct: n(v.pct, d.pct, 0, 1000), minPerPiece: n(v.minPerPiece, d.minPerPiece, 0, 1e6), extraDays: Math.round(n(v.extraDays, d.extraDays, 0, 60)),
   })
   const mc = obj(a.multiColor), r = obj(i.rush), lt = obj(i.leadTime), sh = obj(i.shipping), p = obj(i.payment), c = obj(i.contact)
-  const email = s(c.shopEmail, D.contact.shopEmail, 200).trim()
+  const shopEmail = shopEmailList(s(c.shopEmail, D.contact.shopEmail, 1000)).join(", ")
   const url = (v: unknown, d: string) => { const t = s(v, d, 500).trim(); return /^https:\/\//.test(t) ? t : t ? d : "" }
   return {
     materials, colors, infillOptions, defaultInfill,
@@ -181,6 +191,6 @@ export function sanitizeQuoteConfig(input: unknown): QuoteConfig {
       shopeeEnabled: b(p.shopeeEnabled, D.payment.shopeeEnabled), shopeeUrl: url(p.shopeeUrl, D.payment.shopeeUrl),
       shopeeUnitPrice: n(p.shopeeUnitPrice, D.payment.shopeeUnitPrice, 1, 1e5),
     },
-    contact: { shopEmail: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "", lineUrl: url(c.lineUrl, D.contact.lineUrl) },
+    contact: { shopEmail, lineUrl: url(c.lineUrl, D.contact.lineUrl) },
   }
 }

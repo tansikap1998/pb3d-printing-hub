@@ -75,6 +75,11 @@ test("settings are sanitised: bad values clamped, unknown materials dropped, at 
   expect(c.payment.promptpayId).toBe("0812345678")
 })
 
+test("shop e-mail takes several addresses; bad ones and repeats are dropped", () => {
+  const c = sanitizeQuoteConfig({ contact: { shopEmail: " a@shop.com, b@x.co ; nope,  A@shop.com\nc@y.th " } })
+  expect(c.contact.shopEmail).toBe("a@shop.com, b@x.co, c@y.th")
+})
+
 test("orders shorter than the minimum print time get more pieces", async () => {
   const { quantitiesForMinimum } = await import("../../lib/quotePricing")
   expect(quantitiesForMinimum([{ printMin: 20, quantity: 1 }], 60)).toEqual([3])       // 20 min × 3 = 1 h
