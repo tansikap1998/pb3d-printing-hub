@@ -2,10 +2,10 @@
 
 import ThemeToggle from '@/components/ThemeToggle'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useLang } from '@/lib/i18n'
 
 export default function PrivacyPolicyPage() {
-  const [lang, setLang] = useState<'TH' | 'EN'>('TH')
+  const { lang, setLang } = useLang()
 
   const content = {
     TH: {

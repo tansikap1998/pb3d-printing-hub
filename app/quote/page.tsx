@@ -8,6 +8,12 @@ import { useOrderStore } from '@/lib/store'
 import { formatTimeFull, formatTime } from '@/lib/priceCalculator'
 import { thaiDate, quoteSentence, type Quote } from '@/lib/quotePricing'
 import { DEFAULT_QUOTE_CONFIG, type QuoteConfig } from '@/lib/quoteConfig'
+import { useLang, LangToggle, itemLabel, detailText, materialText, displayDate, storedText, type Language } from '@/lib/i18n'
+
+/** "ค่าพิมพ์ 450 + ด่วน 300 = 750 บาท" in the page language */
+const sentence = (q: Quote, lang: Language) => lang === 'EN'
+  ? `${q.items.map(i => `${itemLabel(i, lang).replace(/\s*\(.*\)$/, '')} ${i.amount.toLocaleString()}`).join(' + ')} = ${q.total.toLocaleString()} baht`
+  : quoteSentence(q)
 import {
   FileText, ChevronLeft, User, MapPin, Phone, Mail,
   Shield, Truck, Clock, Weight, CheckCircle2,
@@ -106,6 +112,7 @@ const LINE_URL = 'https://lin.ee/R8Vd7q5'
 
 export default function QuotePage() {
   const router = useRouter()
+  const { lang, tr } = useLang()
   const { estimateData, _hasHydrated } = useOrderStore()
   const [customer, setCustomer] = useState({ name: '', email: '', phone: '', address: '' })
   const [notes, setNotes] = useState('')
@@ -155,7 +162,7 @@ export default function QuotePage() {
   const setupCost = subtotal - matCost - machCost > 0 ? subtotal - matCost - machCost : Math.round(totalPrice * 0.10)
   const BAR_COLORS = ['#3b82f6', '#f59e0b', '#ec4899', '#a855f7', '#ef4444', '#10b981']
   const breakdown = quote ? quote.items.map((it, i) => ({
-    label: it.label, value: it.amount, pct: Math.round((it.amount / Math.max(1, quote.total)) * 100), color: BAR_COLORS[i % BAR_COLORS.length], detail: it.detail,
+    label: itemLabel(it, lang), value: it.amount, pct: Math.round((it.amount / Math.max(1, quote.total)) * 100), color: BAR_COLORS[i % BAR_COLORS.length], detail: detailText(it.detail, lang),
   })) : [
     { label: 'Material & Filament', value: matCost,   pct: Math.round((matCost  / subtotal) * 100), color: '#3b82f6' },
     { label: 'Machine Time',        value: machCost,  pct: Math.round((machCost / subtotal) * 100), color: '#8b5cf6' },
@@ -199,7 +206,7 @@ export default function QuotePage() {
       if (!res.ok) throw new Error(data.error || 'Failed to place order')
       router.push(`/checkout/${data.id}`)
     } catch (e: any) {
-      setError(e?.message && e.message !== 'Failed to fetch' ? e.message : 'ส่งคำสั่งซื้อไม่สำเร็จ กรุณาลองใหม่')
+      setError(e?.message && e.message !== 'Failed to fetch' ? e.message : tr('ส่งคำสั่งซื้อไม่สำเร็จ กรุณาลองใหม่', 'Could not send the order, please try again'))
     } finally {
       setLoading(false)
     }
@@ -224,50 +231,51 @@ export default function QuotePage() {
       await navigator.clipboard.writeText(summary)
       setNotice('คัดลอกใบเสนอราคาแล้ว วางในแชท LINE ได้เลย / Quote copied — paste it in LINE.')
     } catch {
-      setNotice('คัดลอกอัตโนมัติไม่ได้ กรุณาพิมพ์รายละเอียดจากหน้านี้ในแชท LINE')
+      setNotice(tr('คัดลอกอัตโนมัติไม่ได้ กรุณาพิมพ์รายละเอียดจากหน้านี้ในแชท LINE', 'Could not copy automatically; please type the details from this page in the LINE chat'))
     }
   }
 
   return (
     <>
-    <PrintableQuote quoteNo={quoteNo} date={today} customer={customer} models={models} quote={quote}
+    <PrintableQuote lang={lang} quoteNo={quoteNo} date={today} customer={customer} models={models} quote={quote}
       total={totalPrice} infill={infill} isPickup={isPickup} cfg={cfg} />
     <div className="min-h-screen bg-background text-foreground font-body selection:bg-blue-500/20 pb-32 print:hidden">
 
       {/* Nav */}
       <nav className="fixed top-0 left-0 right-0 z-50 h-16 px-6 md:px-10 flex items-center justify-between bg-background/85 backdrop-blur-xl border-b border-foreground/[0.06]">
         <Link href="/upload" className="flex items-center gap-2 text-base text-foreground/40 hover:text-foreground/80 transition-colors">
-          <ChevronLeft size={15} /> กลับไปแก้ไข
+          <ChevronLeft size={15} /> {tr('กลับไปแก้ไข', 'Back to edit')}
         </Link>
         <Link href="/" className="font-header text-xl tracking-tighter uppercase">
           PB3D<span className="text-foreground/15">HUB</span>
         </Link>
         <div className="hidden md:flex items-center gap-2 text-sm text-foreground/30">
-          <span className="flex items-center gap-1.5"><CheckCircle2 size={10} className="text-emerald-400/70" />อัปโหลด</span>
+          <span className="flex items-center gap-1.5"><CheckCircle2 size={10} className="text-emerald-400/70" />{tr('อัปโหลด', 'Upload')}</span>
           <span className="text-foreground/10 mx-1">›</span>
-          <span className="text-blue-400 flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />ใบเสนอราคา</span>
+          <span className="text-blue-400 flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />{tr('ใบเสนอราคา', 'Quote')}</span>
           <span className="text-foreground/10 mx-1">›</span>
-          <span>ชำระเงิน</span>
-          <ThemeToggle className="ml-3" />
+          <span>{tr('ชำระเงิน', 'Payment')}</span>
+          <LangToggle className="ml-3" />
+          <ThemeToggle />
         </div>
-        <ThemeToggle className="md:hidden" />
+        <div className="md:hidden flex items-center gap-2"><LangToggle /><ThemeToggle /></div>
       </nav>
 
       <main className="max-w-[1200px] mx-auto px-4 md:px-8 pt-24">
 
         <div className="py-8">
-          <h1 className="font-semibold tracking-tight text-[clamp(1.8rem,5vw,3rem)] leading-[1.1]">ใบเสนอราคา</h1>
+          <h1 className="font-semibold tracking-tight text-[clamp(1.8rem,5vw,3rem)] leading-[1.1]">{tr('ใบเสนอราคา', 'Quote')}</h1>
           <p className="text-foreground/40 text-base mt-2">
-            เลขที่ {quoteNo} · ราคานี้เป็นราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนให้ชำระเงิน
+            {tr('เลขที่', 'No.')} {quoteNo} · {tr('ราคานี้เป็นราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนให้ชำระเงิน', 'This is an estimate. The shop checks your file and confirms the price before you pay.')}
           </p>
           <div className="flex flex-wrap gap-2 mt-4">
             <button onClick={() => window.print()} data-testid="download-pdf"
               className="inline-flex items-center gap-2 text-base px-4 py-2 rounded-xl border border-foreground/15 hover:bg-foreground/5">
-              <Download size={14} /> ดาวน์โหลด PDF / พิมพ์ใบเสนอราคา
+              <Download size={14} /> {tr('ดาวน์โหลด PDF / พิมพ์ใบเสนอราคา', 'Download PDF / print quote')}
             </button>
             {quote && (
               <span className="inline-flex items-center gap-2 text-base px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-500" data-testid="quote-expected-date">
-                <CalendarDays size={14} /> คาดว่าได้รับ {thaiDate(quote.expectedDate)}{quote.rushApplied ? ' (งานด่วน)' : ''}
+                <CalendarDays size={14} /> {tr('คาดว่าได้รับ', 'Expected')} {displayDate(quote.expectedDate, lang)}{quote.rushApplied ? tr(' (งานด่วน)', ' (rush)') : ''}
               </span>
             )}
           </div>
@@ -281,7 +289,7 @@ export default function QuotePage() {
             {/* Parts list */}
             <section className="space-y-3">
               <p className="text-base font-medium text-foreground/40 flex items-center gap-2">
-                <Package size={14} /> ชิ้นงาน · {models.length} ไฟล์ · {totalQty} ชิ้น
+                <Package size={14} /> {tr(`ชิ้นงาน · ${models.length} ไฟล์ · ${totalQty} ชิ้น`, `Parts · ${models.length} file(s) · ${totalQty} pcs`)}
               </p>
               <div className="space-y-2">
                 {models.map((model: any) => {
@@ -299,7 +307,7 @@ export default function QuotePage() {
                             style={{ color: col, borderColor: `${col}35`, background: `${col}12` }}>
                             {model.material}
                           </span>
-                          <span className="text-sm text-foreground/35">{(model.colors ?? [model.colorId]).join(' + ')}</span>
+                          <span className="text-sm text-foreground/35">{storedText((model.colors ?? [model.colorId]).join(' + '), lang)}</span>
                           {model.dimensions?.x > 0 && (
                             <span className="text-sm text-foreground/25">
                               {model.dimensions.x.toFixed(0)}×{model.dimensions.y.toFixed(0)}×{model.dimensions.z.toFixed(0)} mm
@@ -322,9 +330,9 @@ export default function QuotePage() {
             {/* Print specs — larger values, readable labels */}
             <div className="grid grid-cols-3 gap-3">
               {[
-                { icon: Clock,  label: 'เวลาพิมพ์', value: printDisplay },
-                { icon: Weight, label: 'น้ำหนัก',     value: `${weightG?.toFixed(0)}g` },
-                { icon: Layers, label: 'ความละเอียด', value: layerLabel(layerHeight) },
+                { icon: Clock,  label: tr('เวลาพิมพ์', 'Print time'), value: printDisplay },
+                { icon: Weight, label: tr('น้ำหนัก', 'Weight'),     value: `${weightG?.toFixed(0)}g` },
+                { icon: Layers, label: tr('ความละเอียด', 'Layer height'), value: layerLabel(layerHeight) },
               ].map(s => (
                 <div key={s.label} className="bg-foreground/[0.03] border border-foreground/10 rounded-2xl p-4 text-center">
                   <s.icon size={15} className="mx-auto mb-2.5 text-foreground/30" />
@@ -337,35 +345,35 @@ export default function QuotePage() {
             {/* Itemised quote (all screens) */}
             {quote && (
               <section className="bg-foreground/[0.03] border border-foreground/10 rounded-3xl p-5 space-y-2" data-testid="quote-items">
-                <p className="text-base font-medium text-foreground/50">รายการราคา</p>
+                <p className="text-base font-medium text-foreground/50">{tr('รายการราคา', 'Price breakdown')}</p>
                 {quote.items.map(it => (
                   <div key={it.key} className="flex justify-between gap-4 text-base py-1.5 border-b border-foreground/8">
                     <div className="min-w-0">
-                      <p className="font-medium">{it.label}</p>
-                      <p className="text-sm text-foreground/45">{it.detail}</p>
+                      <p className="font-medium">{itemLabel(it, lang)}</p>
+                      <p className="text-sm text-foreground/45">{detailText(it.detail, lang)}</p>
                     </div>
                     <span className="font-semibold shrink-0">฿{it.amount.toLocaleString()}</span>
                   </div>
                 ))}
                 <div className="flex justify-between pt-1 font-semibold">
-                  <span>รวม (ประมาณการ)</span><span data-testid="quote-total">฿{quote.total.toLocaleString()}</span>
+                  <span>{tr('รวม (ประมาณการ)', 'Total (estimate)')}</span><span data-testid="quote-total">฿{quote.total.toLocaleString()}</span>
                 </div>
-                <p className="text-sm text-foreground/45" data-testid="quote-sentence">{quoteSentence(quote)}</p>
+                <p className="text-sm text-foreground/45" data-testid="quote-sentence">{sentence(quote, lang)}</p>
               </section>
             )}
 
             {/* Mobile price card */}
             <div className="lg:hidden bg-foreground/[0.03] border border-foreground/10 rounded-3xl p-6 space-y-3">
-              <p className="text-base font-medium text-foreground/50">ยอดรวม (ประมาณการ)</p>
+              <p className="text-base font-medium text-foreground/50">{tr('ยอดรวม (ประมาณการ)', 'Total (estimate)')}</p>
               <p className="font-header text-5xl tracking-tighter">฿{totalPrice?.toLocaleString()}</p>
               <div className="space-y-2 pt-3 border-t border-foreground/10 text-base">
                 <div className="flex justify-between text-foreground/50">
-                  <span>ค่างาน</span><span className="text-foreground font-medium">฿{subtotal?.toLocaleString()}</span>
+                  <span>{tr('ค่างาน', 'Work')}</span><span className="text-foreground font-medium">฿{subtotal?.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-foreground/50">
-                  <span>ค่าจัดส่ง</span>
+                  <span>{tr('ค่าจัดส่ง', 'Shipping')}</span>
                   <span className={shippingCost === 0 ? 'text-emerald-400 font-medium' : 'text-foreground font-medium'}>
-                    {shippingCost === 0 ? 'ฟรี (รับที่ร้าน)' : `฿${shippingCost}`}
+                    {shippingCost === 0 ? tr('ฟรี (รับที่ร้าน)', 'Free (pickup)') : `฿${shippingCost}`}
                   </span>
                 </div>
               </div>
@@ -374,26 +382,27 @@ export default function QuotePage() {
             {/* Shipping form */}
             <section className="space-y-4 pt-4 border-t border-foreground/8">
               <p className="text-base font-medium text-foreground/40 flex items-center gap-2">
-                <Truck size={14} /> ข้อมูลผู้สั่ง
+                <Truck size={14} /> {tr('ข้อมูลผู้สั่ง', 'Your details')}
               </p>
               <div className="bg-foreground/[0.02] border border-foreground/10 rounded-3xl p-5 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <InputField label="ชื่อ-นามสกุล" icon={User} value={customer.name}
-                    onChange={v => setCustomer(p => ({ ...p, name: v }))} placeholder="เช่น สมชาย ใจดี" required />
-                  <InputField label="เบอร์โทร" icon={Phone} type="tel" value={customer.phone}
+                  <InputField label={tr('ชื่อ-นามสกุล', 'Full name')} icon={User} value={customer.name}
+                    onChange={v => setCustomer(p => ({ ...p, name: v }))} placeholder={tr('เช่น สมชาย ใจดี', 'e.g. Somchai Jaidee')} required />
+                  <InputField label={tr('เบอร์โทร', 'Phone')} icon={Phone} type="tel" value={customer.phone}
                     onChange={v => setCustomer(p => ({ ...p, phone: v }))} placeholder="08x-xxx-xxxx" required />
                 </div>
-                <InputField label="อีเมล (รับแจ้งสถานะงานและเลขพัสดุ)" icon={Mail} type="email" value={customer.email}
-                  onChange={v => setCustomer(p => ({ ...p, email: v }))} placeholder="เช่น name@gmail.com" />
+                <InputField label={tr('อีเมล (รับแจ้งสถานะงานและเลขพัสดุ)', 'E-mail (for status updates and tracking number)')} icon={Mail} type="email" value={customer.email}
+                  onChange={v => setCustomer(p => ({ ...p, email: v }))} placeholder={tr('เช่น name@gmail.com', 'e.g. name@gmail.com')} />
                 <p className="text-sm text-foreground/45 -mt-2" data-testid="email-hint">
-                  ไม่บังคับ แต่แนะนำ: ร้านจะส่งอีเมลทุกครั้งที่สถานะเปลี่ยน ทั้งยืนยันราคา เริ่มพิมพ์ และเลขพัสดุ
-                  ถ้าไม่ใส่ เช็กสถานะได้ที่หน้า <a href="/track" className="underline">เช็กสถานะงาน</a> ด้วยเลขคำสั่งซื้อและเบอร์โทร
+                  {tr('ไม่บังคับ แต่แนะนำ: ร้านจะส่งอีเมลทุกครั้งที่สถานะเปลี่ยน ทั้งยืนยันราคา เริ่มพิมพ์ และเลขพัสดุ ถ้าไม่ใส่ เช็กสถานะได้ที่หน้า',
+                    'Optional but recommended: the shop e-mails you each time the status changes (price confirmed, printing, tracking number). Without it, check the status on the')}{' '}
+                  <a href="/track" className="underline">{tr('เช็กสถานะงาน', 'order tracking page')}</a> {tr('ด้วยเลขคำสั่งซื้อและเบอร์โทร', 'with your order number and phone')}
                 </p>
-                <TextareaField label={isPickup ? 'ที่อยู่ (ไม่บังคับ: เลือกรับที่ร้าน)' : 'ที่อยู่จัดส่ง'} icon={MapPin} value={customer.address}
+                <TextareaField label={isPickup ? tr('ที่อยู่ (ไม่บังคับ: เลือกรับที่ร้าน)', 'Address (optional: pickup at the shop)') : tr('ที่อยู่จัดส่ง', 'Delivery address')} icon={MapPin} value={customer.address}
                   onChange={v => setCustomer(p => ({ ...p, address: v }))}
-                  placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์" required={!isPickup} />
-                <TextareaField label="หมายเหตุ / รายละเอียดสี (เช่น หัวสีแดง ตัวสีขาว)" icon={StickyNote} value={notes}
-                  onChange={setNotes} placeholder="บอกร้านเพิ่มเติมได้ที่นี่" />
+                  placeholder={tr('บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์', 'House no., street, subdistrict, district, province, postcode')} required={!isPickup} />
+                <TextareaField label={tr('หมายเหตุ / รายละเอียดสี (เช่น หัวสีแดง ตัวสีขาว)', 'Notes / colour details (e.g. red head, white body)')} icon={StickyNote} value={notes}
+                  onChange={setNotes} placeholder={tr('บอกร้านเพิ่มเติมได้ที่นี่', 'Anything else the shop should know')} />
               </div>
             </section>
 
@@ -417,14 +426,14 @@ export default function QuotePage() {
             {/* Price card */}
             <div className="bg-foreground text-background rounded-3xl p-7 shadow-2xl space-y-5">
               <div>
-                <p className="text-sm font-medium text-background/40 mb-3 tracking-wide">ยอดรวม (ประมาณการ)</p>
+                <p className="text-sm font-medium text-background/40 mb-3 tracking-wide">{tr('ยอดรวม (ประมาณการ)', 'Total (estimate)')}</p>
                 <p className="font-header text-6xl tracking-tighter leading-none">฿{totalPrice?.toLocaleString()}</p>
               </div>
 
               {/* Cost breakdown with bars — 4px height */}
               <div className="space-y-3 pt-4 border-t border-background/8">
                 <p className="text-sm font-medium text-background/40 flex items-center gap-1.5">
-                  <BarChart3 size={12} /> รายการราคา
+                  <BarChart3 size={12} /> {tr('รายการราคา', 'Price breakdown')}
                 </p>
                 {breakdown.map(item => (
                   <div key={item.label}>
@@ -449,7 +458,7 @@ export default function QuotePage() {
                   </div>
                 ))}
                 <div className="flex justify-between pt-2 border-t border-background/8">
-                  <span className="text-base text-background/40">ค่างาน</span>
+                  <span className="text-base text-background/40">{tr('ค่างาน', 'Work')}</span>
                   <span className="font-header text-base">฿{subtotal?.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -457,19 +466,19 @@ export default function QuotePage() {
                     {shippingCost === 0 ? <Store size={12} /> : <Truck size={12} />} Shipping
                   </span>
                   <span className={`font-header text-base ${shippingCost === 0 ? 'text-emerald-600' : ''}`}>
-                    {shippingCost === 0 ? 'ฟรี' : `฿${shippingCost}`}
+                    {shippingCost === 0 ? tr('ฟรี', 'Free') : `฿${shippingCost}`}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-base text-background/40">น้ำหนัก</span>
+                  <span className="text-base text-background/40">{tr('น้ำหนัก', 'Weight')}</span>
                   <span className="font-header text-base">{weightG?.toFixed(1)}g</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-base text-background/40">เวลาพิมพ์</span>
+                  <span className="text-base text-background/40">{tr('เวลาพิมพ์', 'Print time')}</span>
                   <span className="font-header text-base">{printDisplay}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-base text-background/40">ความทึบ (Infill)</span>
+                  <span className="text-base text-background/40">Infill</span>
                   <span className="font-header text-base">{infill}%</span>
                 </div>
               </div>
@@ -477,27 +486,27 @@ export default function QuotePage() {
               {/* CTA */}
               <button onClick={handleSendToLine} data-testid="send-to-line"
                 className="w-full py-3 rounded-2xl border border-emerald-500/40 text-emerald-600 text-base font-medium hover:bg-emerald-500/10 transition-colors flex items-center justify-center gap-2">
-                <MessageCircle size={15} /> ส่งใบเสนอราคาเข้า LINE
+                <MessageCircle size={15} /> {tr('ส่งใบเสนอราคาเข้า LINE', 'Send quote to LINE')}
               </button>
               <button onClick={handleConfirm} disabled={!isValid || loading}
                 className="w-full py-5 rounded-2xl bg-background text-foreground font-header text-lg uppercase tracking-[0.15em] transition-all disabled:opacity-25 hover:bg-background/80 active:scale-[0.98] flex items-center justify-center gap-3 shadow-xl">
                 {loading
                   ? <><Loader2 size={17} className="animate-spin" />Processing…</>
-                  : <><Zap size={17} />ส่งให้ร้านตรวจไฟล์</>
+                  : <><Zap size={17} />{tr('ส่งให้ร้านตรวจไฟล์', 'Send to the shop for checking')}</>
                 }
               </button>
               {!isValid && (
-                <p className="text-center text-sm text-background/35">กรอกชื่อและเบอร์โทรเพื่อส่งให้ร้าน</p>
+                <p className="text-center text-sm text-background/35">{tr('กรอกชื่อและเบอร์โทรเพื่อส่งให้ร้าน', 'Enter your name and phone to send')}</p>
               )}
             </div>
 
             {/* Trust badges — improved contrast */}
             <div className="grid grid-cols-2 gap-2.5">
               {[
-                { icon: Shield,       label: 'ปลอดภัย',   desc: 'ข้อมูลเข้ารหัส' },
-                { icon: Truck,        label: 'ติดตามได้',  desc: 'แจ้งสถานะทุกขั้น'  },
-                { icon: CheckCircle2, label: 'ตรวจงาน', desc: 'เช็กคุณภาพก่อนส่ง'   },
-                { icon: ArrowRight,   label: 'ได้งานเร็ว',     desc: quote ? `ได้รับ ${thaiDate(quote.expectedDate)}` : '3–7 business days' },
+                { icon: Shield,       label: tr('ปลอดภัย', 'Secure'),   desc: tr('ข้อมูลเข้ารหัส', 'Encrypted data') },
+                { icon: Truck,        label: tr('ติดตามได้', 'Trackable'),  desc: tr('แจ้งสถานะทุกขั้น', 'Updates at every step')  },
+                { icon: CheckCircle2, label: tr('ตรวจงาน', 'Checked'), desc: tr('เช็กคุณภาพก่อนส่ง', 'Quality check before sending')   },
+                { icon: ArrowRight,   label: tr('ได้งานเร็ว', 'Fast'),     desc: quote ? `${tr('ได้รับ', 'By')} ${displayDate(quote.expectedDate, lang)}` : '3–7 business days' },
               ].map(b => (
                 <div key={b.label} className="flex items-center gap-2.5 p-3 rounded-2xl bg-foreground/[0.03] border border-foreground/10">
                   <div className="w-8 h-8 rounded-lg bg-foreground/8 border border-foreground/12 flex items-center justify-center shrink-0">
@@ -512,7 +521,7 @@ export default function QuotePage() {
             </div>
 
             <p className="text-center text-sm text-foreground/20 px-4">
-              การส่งคำสั่งซื้อถือว่ายอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว
+              {tr('การส่งคำสั่งซื้อถือว่ายอมรับเงื่อนไขและนโยบายความเป็นส่วนตัว', 'Sending an order means you accept the terms and privacy policy')}
             </p>
           </div>
         </div>
@@ -522,17 +531,17 @@ export default function QuotePage() {
       <div className="fixed bottom-0 left-0 right-0 lg:hidden z-[100] bg-background/95 backdrop-blur-xl border-t border-foreground/10 px-4 py-4">
         <div className="flex items-center gap-4 max-w-lg mx-auto">
           <div>
-            <p className="text-sm text-foreground/30 mb-0.5">ยอดรวม</p>
+            <p className="text-sm text-foreground/30 mb-0.5">{tr('ยอดรวม', 'Total')}</p>
             <p className="font-header text-2xl tracking-tighter">฿{totalPrice?.toLocaleString()}</p>
           </div>
-          <button onClick={handleSendToLine} aria-label="ส่งใบเสนอราคาเข้า LINE"
+          <button onClick={handleSendToLine} aria-label={tr('ส่งใบเสนอราคาเข้า LINE', 'Send quote to LINE')}
             className="w-12 h-12 shrink-0 rounded-2xl border border-emerald-500/40 text-emerald-400 flex items-center justify-center">
             <MessageCircle size={18} />
           </button>
           <button onClick={handleConfirm} disabled={!isValid || loading}
             className="flex-1 py-4 rounded-2xl font-header text-base uppercase tracking-[0.15em] transition-all disabled:opacity-30 flex items-center justify-center gap-2 bg-foreground text-background shadow-2xl active:scale-[0.98]">
             {loading ? <Loader2 size={16} className="animate-spin" /> : <Zap size={14} />}
-            {loading ? 'Processing…' : isValid ? 'ส่งให้ร้านตรวจ →' : 'กรอกข้อมูลให้ครบ'}
+            {loading ? 'Processing…' : isValid ? tr('ส่งให้ร้านตรวจ →', 'Send to the shop →') : tr('กรอกข้อมูลให้ครบ', 'Fill in your details')}
           </button>
         </div>
       </div>
@@ -542,60 +551,61 @@ export default function QuotePage() {
 }
 
 /** The quote as a printable page (window.print → "Save as PDF"). Hidden on screen. */
-function PrintableQuote({ quoteNo, date, customer, models, quote, total, infill, isPickup, cfg }: {
-  quoteNo: string; date: string; customer: { name: string; phone: string; email: string; address: string }
+function PrintableQuote({ lang, quoteNo, date, customer, models, quote, total, infill, isPickup, cfg }: {
+  lang: Language; quoteNo: string; date: string; customer: { name: string; phone: string; email: string; address: string }
   models: any[]; quote: Quote | null; total: number; infill: number; isPickup: boolean; cfg: QuoteConfig
 }) {
+  const tr = (th: string, en: string) => (lang === 'EN' ? en : th)
   return (
     <div className="hidden print:block text-black bg-white p-8 text-[12px] leading-relaxed" data-testid="printable-quote">
       <div className="flex justify-between items-start border-b border-black/20 pb-4 mb-4">
         <div>
           <p className="text-2xl font-bold tracking-tight">PB3D HUB</p>
-          <p>บริการพิมพ์ 3 มิติ · pb3d-printing-hub.vercel.app</p>
+          <p>{tr('บริการพิมพ์ 3 มิติ', '3D printing service')} · pb3d-printing-hub.vercel.app</p>
         </div>
         <div className="text-right">
           <p className="text-xl font-semibold">ใบเสนอราคา / Quotation</p>
-          <p>เลขที่ {quoteNo}</p>
-          <p>วันที่ {date} · ยืนราคา 7 วัน</p>
+          <p>{tr('เลขที่', 'No.')} {quoteNo}</p>
+          <p>{tr('วันที่', 'Date')} {date} · {tr('ยืนราคา 7 วัน', 'valid for 7 days')}</p>
         </div>
       </div>
       {(customer.name || customer.phone) && (
         <div className="mb-4">
-          <p className="font-semibold">ลูกค้า</p>
+          <p className="font-semibold">{tr('ลูกค้า', 'Customer')}</p>
           <p>{customer.name} {customer.phone && `· ${customer.phone}`} {customer.email && `· ${customer.email}`}</p>
           {customer.address && <p className="whitespace-pre-line">{customer.address}</p>}
         </div>
       )}
       <table className="w-full border-collapse mb-4">
         <thead>
-          <tr className="border-b border-black/30 text-left"><th className="py-1.5">ไฟล์ชิ้นงาน</th><th>วัสดุ / สี</th><th className="text-right">จำนวน</th></tr>
+          <tr className="border-b border-black/30 text-left"><th className="py-1.5">{tr('ไฟล์ชิ้นงาน', 'File')}</th><th>{tr('วัสดุ / สี', 'Material / colour')}</th><th className="text-right">{tr('จำนวน', 'Qty')}</th></tr>
         </thead>
         <tbody>
           {models.map((m: any) => (
             <tr key={m.id} className="border-b border-black/10">
               <td className="py-1.5">{m.name}</td>
-              <td>{m.material} · {(m.colors ?? [m.colorId]).join(' + ')} · infill {infill}%</td>
+              <td>{m.material} · {storedText((m.colors ?? [m.colorId]).join(' + '), lang)} · infill {infill}%</td>
               <td className="text-right">{m.quantity}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <table className="w-full border-collapse mb-4">
-        <thead><tr className="border-b border-black/30 text-left"><th className="py-1.5">รายการ</th><th>รายละเอียด</th><th className="text-right">จำนวนเงิน (บาท)</th></tr></thead>
+        <thead><tr className="border-b border-black/30 text-left"><th className="py-1.5">{tr('รายการ', 'Item')}</th><th>{tr('รายละเอียด', 'Detail')}</th><th className="text-right">{tr('จำนวนเงิน (บาท)', 'Amount (THB)')}</th></tr></thead>
         <tbody>
           {(quote?.items ?? []).map(it => (
             <tr key={it.key} className="border-b border-black/10">
-              <td className="py-1.5">{it.label}</td><td>{it.detail}</td><td className="text-right">{it.amount.toLocaleString()}</td>
+              <td className="py-1.5">{itemLabel(it, lang)}</td><td>{detailText(it.detail, lang)}</td><td className="text-right">{it.amount.toLocaleString()}</td>
             </tr>
           ))}
-          <tr><td className="py-2 font-bold" colSpan={2}>รวมทั้งสิ้น (ประมาณการ)</td><td className="text-right font-bold">{Number(total).toLocaleString()}</td></tr>
+          <tr><td className="py-2 font-bold" colSpan={2}>{tr('รวมทั้งสิ้น (ประมาณการ)', 'Total (estimate)')}</td><td className="text-right font-bold">{Number(total).toLocaleString()}</td></tr>
         </tbody>
       </table>
-      {quote && <p>คาดว่าจะได้รับงาน: <b>{thaiDate(quote.expectedDate)}</b> ({isPickup ? 'รับที่ร้าน' : 'จัดส่งพัสดุ'}{quote.rushApplied ? ' · งานด่วน' : ''})</p>}
+      {quote && <p>{tr('คาดว่าจะได้รับงาน', 'Expected')}: <b>{displayDate(quote.expectedDate, lang)}</b> ({isPickup ? tr('รับที่ร้าน', 'pickup') : tr('จัดส่งพัสดุ', 'by post')}{quote.rushApplied ? tr(' · งานด่วน', ' · rush') : ''})</p>}
       <p className="mt-3 text-black/70">
-        หมายเหตุ: ราคานี้คำนวณจากไฟล์โดยอัตโนมัติ อาจคลาดเคลื่อนได้ ร้านจะตรวจไฟล์และยืนยันราคาจริงก่อนชำระเงิน
+        {tr('หมายเหตุ: ราคานี้คำนวณจากไฟล์โดยอัตโนมัติ อาจคลาดเคลื่อนได้ ร้านจะตรวจไฟล์และยืนยันราคาจริงก่อนชำระเงิน', 'Note: this price is calculated from your file automatically and may differ. The shop checks the file and confirms the final price before payment.')}
       </p>
-      <p className="mt-1 text-black/70">ชำระเงิน: PromptPay / โอนเข้าบัญชี {cfg.payment.bankName} {cfg.payment.bankAccount} ({cfg.payment.accountName}){cfg.payment.shopeeEnabled ? ' หรือสั่งผ่าน Shopee' : ''}</p>
+      <p className="mt-1 text-black/70">{tr('ชำระเงิน: PromptPay / โอนเข้าบัญชี', 'Payment: PromptPay / bank transfer to')} {cfg.payment.bankName} {cfg.payment.bankAccount} ({cfg.payment.accountName}){cfg.payment.shopeeEnabled ? tr(' หรือสั่งผ่าน Shopee', ' or order via Shopee') : ''}</p>
     </div>
   )
 }

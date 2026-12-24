@@ -1,5 +1,6 @@
 "use client" 
 
+import { useLang } from '@/lib/i18n'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
@@ -170,7 +171,7 @@ const ReviewCard = ({ review, rating = 5 }: { review: string, rating?: number })
 )
 
 export default function Home() {
-  const [lang, setLang] = useState<Language>('TH')
+  const { lang, setLang } = useLang()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [showFindFiles, setShowFindFiles] = useState(false)
   const [selectedMat, setSelectedMat] = useState<string>('PLA')
@@ -186,12 +187,12 @@ export default function Home() {
   }, [])
 
   const MATERIALS = [
-    { id: 'PLA', name: 'PLA', desc: lang === 'TH' ? 'มาตรฐาน · แม่นยำสูง' : 'Standard · High Detail', price: '฿2.5/g', details: tTH.materials.items.PLA.details, bestFor: tTH.materials.items.PLA.bestFor },
-    { id: 'PETG', name: 'PETG', desc: lang === 'TH' ? 'ทนทาน · กันน้ำ' : 'Durable · Waterproof', price: '฿3/g', details: tTH.materials.items.PETG.details, bestFor: tTH.materials.items.PETG.bestFor },
-    { id: 'ABS', name: 'ABS', desc: lang === 'TH' ? 'ทนร้อน · เหนียว' : 'Heat Resistant', price: '฿3/g', details: tTH.materials.items.ABS.details, bestFor: tTH.materials.items.ABS.bestFor },
-    { id: 'ASA', name: 'ASA', desc: lang === 'TH' ? 'ทน UV · กลางแจ้ง' : 'UV Resistant', price: '฿4/g', details: tTH.materials.items.ASA.details, bestFor: tTH.materials.items.ASA.bestFor },
-    { id: 'TPU', name: 'TPU', desc: lang === 'TH' ? 'ยืดหยุ่น · นุ่ม' : 'Flexible', price: '฿4/g', details: tTH.materials.items.TPU.details, bestFor: tTH.materials.items.TPU.bestFor },
-    { id: 'CarbonFiber', name: 'Carbon Fiber', desc: lang === 'TH' ? 'แข็งแรง · น้ำหนักเบา' : 'Strong · Lightweight', price: '฿8/g', details: tTH.materials.items.CarbonFiber.details, bestFor: tTH.materials.items.CarbonFiber.bestFor },
+    { id: 'PLA', name: 'PLA', desc: lang === 'TH' ? 'มาตรฐาน · แม่นยำสูง' : 'Standard · High Detail', price: '฿2.5/g', details: t.materials.items.PLA.details, bestFor: t.materials.items.PLA.bestFor },
+    { id: 'PETG', name: 'PETG', desc: lang === 'TH' ? 'ทนทาน · กันน้ำ' : 'Durable · Waterproof', price: '฿3/g', details: t.materials.items.PETG.details, bestFor: t.materials.items.PETG.bestFor },
+    { id: 'ABS', name: 'ABS', desc: lang === 'TH' ? 'ทนร้อน · เหนียว' : 'Heat Resistant', price: '฿3/g', details: t.materials.items.ABS.details, bestFor: t.materials.items.ABS.bestFor },
+    { id: 'ASA', name: 'ASA', desc: lang === 'TH' ? 'ทน UV · กลางแจ้ง' : 'UV Resistant', price: '฿4/g', details: t.materials.items.ASA.details, bestFor: t.materials.items.ASA.bestFor },
+    { id: 'TPU', name: 'TPU', desc: lang === 'TH' ? 'ยืดหยุ่น · นุ่ม' : 'Flexible', price: '฿4/g', details: t.materials.items.TPU.details, bestFor: t.materials.items.TPU.bestFor },
+    { id: 'CarbonFiber', name: 'Carbon Fiber', desc: lang === 'TH' ? 'แข็งแรง · น้ำหนักเบา' : 'Strong · Lightweight', price: '฿8/g', details: t.materials.items.CarbonFiber.details, bestFor: t.materials.items.CarbonFiber.bestFor },
   ]
 
   // rates and on/off come from the shop's quote settings (admin → ตั้งค่าราคาลูกค้า)
@@ -457,11 +458,11 @@ export default function Home() {
               </button>
               <Link href="/no-file" data-testid="cta-no-file"
                 className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors">
-                ไม่มีไฟล์ 3D
+                {lang === 'TH' ? 'ไม่มีไฟล์ 3D' : 'No 3D file?'}
               </Link>
             </motion.div>
             <p className="-mt-12 mb-16 text-base text-muted-foreground">
-              สั่งไปแล้ว? <Link href="/track" className="underline hover:text-foreground" data-testid="cta-track">เช็กสถานะงาน</Link>
+              {lang === 'TH' ? 'สั่งไปแล้ว?' : 'Already ordered?'} <Link href="/track" className="underline hover:text-foreground" data-testid="cta-track">{lang === 'TH' ? 'เช็กสถานะงาน' : 'Track your order'}</Link>
             </p>
 
             {/* Trust Stats */}

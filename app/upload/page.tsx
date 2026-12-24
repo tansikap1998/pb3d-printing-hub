@@ -16,6 +16,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useOrderStore } from '@/lib/store'
 import ShopeeOrderHint from '@/components/ShopeeOrderHint'
+import { useLang, LangToggle, itemLabel, detailText, materialText, colorName as colorNameT, cfgLabel, displayDate, warningText } from '@/lib/i18n'
 import { formatTimeFull, fitsInBuildVolume, BUILD_MAX, calculate } from '@/lib/priceCalculator'
 import { DEFAULT_QUOTE_CONFIG, type QuoteConfig } from '@/lib/quoteConfig'
 import { computeQuote, thaiDate, quantitiesForMinimum, type Quote } from '@/lib/quotePricing'
@@ -47,6 +48,7 @@ const MATERIAL_DOTS: Record<string, string> = {
   PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', CarbonFiber: '#94a3b8',
 }
 const INFILL_LABELS: Record<number, string> = { 10: 'เบา', 15: 'มาตรฐาน ★', 20: 'มาตรฐาน', 25: 'แข็งแรง', 30: 'แข็งแรง', 50: 'แข็งแรงมาก', 80: 'แข็งมาก', 100: 'ตัน 100%' }
+const INFILL_LABELS_EN: Record<number, string> = { 10: 'Light', 15: 'Standard ★', 20: 'Standard', 25: 'Strong', 30: 'Strong', 50: 'Very strong', 80: 'Very strong', 100: 'Solid 100%' }
 
 const MATERIALS: { id: Material; label: string; hint: string; dot: string }[] = [
   { id: 'PLA',         label: 'PLA',          hint: 'โปรโตไทป์',    dot: '#3b82f6' },
@@ -84,6 +86,7 @@ const LAYER_OPTIONS: { v: LayerHeight; label: string; desc: string }[] = [
 ]
 
 const STEPS = ['อัปโหลด & ตั้งค่า', 'จัดส่ง & ยืนยัน']
+const STEPS_EN = ['Upload & settings', 'Delivery & confirm']
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -213,6 +216,7 @@ function FallbackLights() {
 
 export default function WizardPage() {
   const router = useRouter()
+  const { lang, tr } = useLang()
   const setEstimateData = useOrderStore(s => s.setEstimateData)
   const orbitRef = useRef<any>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -248,7 +252,8 @@ export default function WizardPage() {
     else if (!cfg.infillOptions.includes(infill)) setInfill(cfg.defaultInfill)
   }, [cfg]) // eslint-disable-line react-hooks/exhaustive-deps
   const colorHex = (id: string) => cfg.colors.find(c => c.id === id)?.hex ?? '#b0b4c0'
-  const colorName = (id: string) => cfg.colors.find(c => c.id === id)?.name ?? id
+  const colorName = (id: string) => cfg.colors.find(c => c.id === id)?.name ?? id   // stored with the order (Thai)
+  const colorLabel = (id: string) => { const c = cfg.colors.find(x => x.id === id); return c ? colorNameT(c, lang) : id }
   const colorsOf = (m: { colorIds?: string[] }) => (m.colorIds && m.colorIds.length ? m.colorIds : [colorId])
   const [layerHeight, setLayerHeight] = useState<LayerHeight>(0.4)
   const [shipping,    setShipping]    = useState<Shipping>('pickup')
@@ -334,7 +339,8 @@ export default function WizardPage() {
     const changed = next.findIndex((q, i) => q !== estimate.parts[i].quantity)
     if (changed < 0) return
     setModels(prev => prev.map((m, i) => (next[i] !== undefined ? { ...m, quantity: next[i] } : m)))
-    setMinNotice(`งานขั้นต่ำ ${cfg.minPrintHours} ชม. ระบบเพิ่ม ${estimate.parts[changed].name} เป็น ${next[changed]} ชิ้นให้แล้ว`)
+    setMinNotice(tr(`งานขั้นต่ำ ${cfg.minPrintHours} ชม. ระบบเพิ่ม ${estimate.parts[changed].name} เป็น ${next[changed]} ชิ้นให้แล้ว`,
+      `Minimum job is ${cfg.minPrintHours} h, so ${estimate.parts[changed].name} was raised to ${next[changed]} pcs`))
   }, [partsSig, cfg.minPrintHours]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setMinNotice('') }, [models.length])
 
@@ -536,8 +542,8 @@ export default function WizardPage() {
         console.error('Reading model failed:', file.name, err)
         const raw = err instanceof Error ? err.message : String(err)
         const errorMsg = /[\u0E00-\u0E7F]/.test(raw) ? raw          // our own Thai messages
-          : raw === 'Empty model' ? 'ไม่พบชิ้นงานในไฟล์'
-          : /zip|inflate|compression|invalid/i.test(raw) ? 'เปิดไฟล์ไม่ได้ (ไฟล์อาจเสียหรือบีบอัดแบบที่ไม่รองรับ)'
+          : raw === 'Empty model' ? tr('ไม่พบชิ้นงานในไฟล์', 'No part found in the file')
+          : /zip|inflate|compression|invalid/i.test(raw) ? tr('เปิดไฟล์ไม่ได้ (ไฟล์อาจเสียหรือบีบอัดแบบที่ไม่รองรับ)', 'Cannot open the file (it may be damaged or use an unsupported compression)')
           : raw.slice(0, 120)
         setModels(prev => prev.map(m => m.id === modelId ? { ...m, uploading: false, error: true, errorMsg } : m))
       }
@@ -605,13 +611,14 @@ export default function WizardPage() {
           PB3D<span style={{ color: T.accent }}>HUB</span>
         </Link>
         <div className="flex items-center gap-3">
-          <Link href="/no-file" className="hidden sm:inline text-base hover:opacity-60" style={{ color: T.muted }}>ไม่มีไฟล์ 3D?</Link>
+          <Link href="/no-file" className="hidden sm:inline text-base hover:opacity-60" style={{ color: T.muted }}>{tr('ไม่มีไฟล์ 3D?', 'No 3D file?')}</Link>
           <a href={cfg.contact.lineUrl || 'https://lin.ee/R8Vd7q5'} target="_blank" rel="noopener noreferrer"
-            className="text-base font-medium px-3 py-1.5 rounded-lg" style={{ background: '#06C755', color: '#fff' }}>ทัก LINE</a>
+            className="text-base font-medium px-3 py-1.5 rounded-lg" style={{ background: '#06C755', color: '#fff' }}>{tr('ทัก LINE', 'LINE chat')}</a>
+          <LangToggle />
           <ThemeToggle />
           <Link href="/" className="flex items-center gap-1.5 text-base hover:opacity-60 transition-opacity"
             style={{ color: T.muted }}>
-            <X size={14} /> ออก
+            <X size={14} /> {tr('ออก', 'Exit')}
           </Link>
         </div>
       </header>
@@ -619,7 +626,7 @@ export default function WizardPage() {
       {/* ── Progress ── */}
       <div className="px-6 py-4" style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
         <div className="flex items-center max-w-[480px] mx-auto">
-          {STEPS.map((label, i) => {
+          {(lang === 'EN' ? STEPS_EN : STEPS).map((label, i) => {
             const n = i + 1, done = n < step, curr = n === step
             return (
               <div key={n} className="flex items-center" style={{ flex: i < STEPS.length - 1 ? 1 : 'none' }}>
@@ -657,7 +664,7 @@ export default function WizardPage() {
                 {primary && !primary.uploading && !primary.error && (primary.url || primary.previewUrl) ? (
                   <>
                     <PreviewBoundary key={`main-${envFailed}`} onError={() => setEnvFailed(true)}
-                      fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: T.muted }}>ไม่สามารถแสดงตัวอย่าง 3D ได้ — ยังสั่งพิมพ์ได้ตามปกติ</div>}>
+                      fallback={<div className="absolute inset-0 flex items-center justify-center text-sm" style={{ color: T.muted }}>{tr('ไม่สามารถแสดงตัวอย่าง 3D ได้ — ยังสั่งพิมพ์ได้ตามปกติ', 'The 3D preview cannot be shown — you can still order as usual')}</div>}>
                     <Canvas shadows camera={{ position: [120, 100, 120], fov: 40 }}>
                       {envFailed && <FallbackLights />}
                       <Suspense fallback={null}>
@@ -716,7 +723,7 @@ export default function WizardPage() {
                         style={{ background: 'rgba(245,158,11,0.15)', border: '1px solid rgba(245,158,11,0.4)' }}>
                         <AlertTriangle size={14} style={{ color: '#f59e0b' }} />
                         <p className="text-sm font-semibold" style={{ color: '#f59e0b' }}>
-                          เกินขนาด Build Volume {BUILD_MAX.x}×{BUILD_MAX.y}×{BUILD_MAX.z} mm
+                          {tr('เกินขนาด Build Volume', 'Larger than the build volume')} {BUILD_MAX.x}×{BUILD_MAX.y}×{BUILD_MAX.z} mm
                         </p>
                       </div>
                     )}
@@ -729,7 +736,7 @@ export default function WizardPage() {
                           <path d="M7 1v5M7 8v5M1 7h5M8 7h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
                         </svg>
                         <span className="text-sm font-semibold" style={{ color: T.accent }}>
-                          แบ่งอัตโนมัติ {primary.subPieces.length} ชิ้น
+                          {tr(`แบ่งอัตโนมัติ ${primary.subPieces.length} ชิ้น`, `Auto-split into ${primary.subPieces.length} pieces`)}
                         </span>
                       </div>
                     )}
@@ -737,7 +744,7 @@ export default function WizardPage() {
                 ) : primary?.uploading ? (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
                     <Loader2 size={32} className="animate-spin" style={{ color: T.accent }} />
-                    <p className="text-base" style={{ color: T.muted }}>กำลังวิเคราะห์โมเดล…</p>
+                    <p className="text-base" style={{ color: T.muted }}>{tr('กำลังวิเคราะห์โมเดล…', 'Analysing the model…')}</p>
                   </div>
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -746,7 +753,7 @@ export default function WizardPage() {
                       <path d="M36 8 L64 22 L64 50 L36 64 L8 50 L8 22 Z" stroke="currentColor" strokeWidth="1.5" fill="none"/>
                       <path d="M36 8 L36 36 M64 22 L36 36 M8 22 L36 36 M36 36 L36 64" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3"/>
                     </svg>
-                    <p className="text-base" style={{ color: T.muted }}>อัปโหลดไฟล์เพื่อดูตัวอย่างโมเดล</p>
+                    <p className="text-base" style={{ color: T.muted }}>{tr('อัปโหลดไฟล์เพื่อดูตัวอย่างโมเดล', 'Upload a file to preview the model')}</p>
                   </div>
                 )}
               </div>
@@ -818,7 +825,7 @@ export default function WizardPage() {
                   <div className="rounded-xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}`, minWidth: 0 }}>
                     <div className="flex items-center justify-between mb-3">
                       <p className="text-sm font-semibold tracking-wide" style={{ color: T.muted }}>
-                        ปรับขนาด (mm)
+                        {tr('ปรับขนาด (mm)', 'Resize (mm)')}
                       </p>
                       <button onClick={() => setLockRatio(p => !p)}
                         className="flex items-center gap-1 px-2 py-1 rounded-lg wb-btn text-xs font-medium transition-all"
@@ -828,7 +835,7 @@ export default function WizardPage() {
                           color:      lockRatio ? T.accent : T.muted,
                         }}>
                         {lockRatio ? <Lock size={10} /> : <Unlock size={10} />}
-                        {lockRatio ? 'ล็อก' : 'อิสระ'}
+                        {lockRatio ? tr('ล็อก', 'Locked') : tr('อิสระ', 'Free')}
                       </button>
                     </div>
 
@@ -867,9 +874,9 @@ export default function WizardPage() {
 
                   {/* Infill card */}
                   <div className="rounded-xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}`, minWidth: 0 }}>
-                    <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>ความทึบ (Infill)</p>
+                    <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>{tr('ความทึบ (Infill)', 'Infill')}</p>
                     <div className="grid grid-cols-2 gap-1">
-                      {cfg.infillOptions.map(v => ({ v, label: INFILL_LABELS[v] ?? `${v}%`, pct: `${v}%` })).map(opt => {
+                      {cfg.infillOptions.map(v => ({ v, label: (lang === 'EN' ? INFILL_LABELS_EN : INFILL_LABELS)[v] ?? `${v}%`, pct: `${v}%` })).map(opt => {
                         const sel = infill === opt.v
                         return (
                           <button key={opt.v} onClick={() => { setInfill(opt.v); setInfillTouched(true) }} data-testid={`infill-${opt.v}`}
@@ -888,7 +895,7 @@ export default function WizardPage() {
 
                   {/* Layer Height card */}
                   <div className="rounded-xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}`, minWidth: 0 }}>
-                    <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>ความละเอียด</p>
+                    <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>{tr('ความละเอียด', 'Layer height')}</p>
                     <div className="flex flex-col gap-1">
                       {LAYER_OPTIONS.map(opt => {
                         const sel = layerHeight === opt.v
@@ -919,10 +926,10 @@ export default function WizardPage() {
                         <path d="M7 1v5M7 8v5M1 7h5M8 7h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
                       </svg>
                       <p className="text-sm font-semibold tracking-wide" style={{ color: T.accent }}>
-                        แบ่งอัตโนมัติ — {primary.subPieces.length} ชิ้น
+                        {tr(`แบ่งอัตโนมัติ — ${primary.subPieces.length} ชิ้น`, `Auto-split — ${primary.subPieces.length} pieces`)}
                       </p>
                     </div>
-                    <p className="text-xs" style={{ color: T.muted }}>กดลบเพื่อตัดออกจากการสั่ง</p>
+                    <p className="text-xs" style={{ color: T.muted }}>{tr('กดลบเพื่อตัดออกจากการสั่ง', 'Remove a piece to leave it out of the order')}</p>
                   </div>
                   <div className="space-y-1.5">
                     {primary.subPieces.map((p, i) => {
@@ -941,7 +948,7 @@ export default function WizardPage() {
                         <div key={p.id} className="flex items-center gap-2 px-3 py-2 rounded-lg"
                           style={{ background: T.surface2, border: `1px solid ${T.border}` }}>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold">ชิ้นที่ {i + 1}</p>
+                            <p className="text-sm font-semibold">{tr('ชิ้นที่', 'Piece')} {i + 1}</p>
                             <p className="text-xs mt-0.5" style={{ color: T.muted }}>
                               {(p.dimensions.x * sx).toFixed(0)}×{(p.dimensions.y * sy).toFixed(0)}×{(p.dimensions.z * sz).toFixed(0)} mm
                               &nbsp;·&nbsp;{((p.meshVolumeCm3 || p.volumeCm3) * sx * sy * sz).toFixed(2)} cm³
@@ -953,7 +960,7 @@ export default function WizardPage() {
                           <button onClick={() => deleteSubPiece(p.id)}
                             className="shrink-0 w-6 h-6 rounded-lg flex items-center justify-center wb-btn transition-all"
                             style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}
-                            title="ลบออกจากการสั่ง">
+                            title={tr('ลบออกจากการสั่ง', 'Remove from the order')}>
                             <X size={11} />
                           </button>
                         </div>
@@ -974,7 +981,7 @@ export default function WizardPage() {
                   </div>
                   <div className="flex-1">
                     <p className="text-base font-medium" style={{ color: isDragging ? T.accent : T.text }}>
-                      {isDragging ? 'วางไฟล์ที่นี่' : 'ลากไฟล์มาวาง หรือคลิกเพื่อเลือก'}
+                      {isDragging ? tr('วางไฟล์ที่นี่', 'Drop the file here') : tr('ลากไฟล์มาวาง หรือคลิกเพื่อเลือก', 'Drag a file here, or click to choose')}
                     </p>
                     <div className="flex gap-1.5 mt-1.5 flex-wrap">
                       {['STL', '3MF', 'STEP', 'MAX 100MB'].map(f => (
@@ -1008,44 +1015,44 @@ export default function WizardPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-base font-medium truncate">{model.name}</p>
                       <p className="text-sm mt-0.5" style={{ color: model.error ? '#ef4444' : T.muted }}>
-                        {model.error ? `อัปโหลดล้มเหลว${model.errorMsg ? `: ${model.errorMsg}` : ''}`
-                         : model.uploading ? 'กำลังวิเคราะห์…'
+                        {model.error ? `${tr('อัปโหลดล้มเหลว', 'Upload failed')}${model.errorMsg ? `: ${model.errorMsg}` : ''}`
+                         : model.uploading ? tr('กำลังวิเคราะห์…', 'Analysing…')
                          : `${model.originalDimensions.x.toFixed(0)}×${model.originalDimensions.y.toFixed(0)}×${model.originalDimensions.z.toFixed(0)} mm · ${(model.meshVolumeCm3 || model.originalVolumeCm3).toFixed(1)} cm³`}
                       </p>
                       {!model.uploading && !model.error && (
                         <div className="flex flex-wrap items-center gap-1.5 mt-2" data-testid="file-colors">
                           <span className="text-xs mr-0.5" style={{ color: T.muted }}>
-                            สี{cfg.addons.multiColor.enabled ? ' (เลือกได้หลายสี)' : ''}:
+                            {tr('สี', 'Colour')}{cfg.addons.multiColor.enabled ? tr(' (เลือกได้หลายสี)', ' (choose several)') : ''}:
                           </span>
                           {colorOptions.map(c => {
                             const chosen = colorsOf(model).includes(c.id)
                             return (
-                              <button key={c.id} title={c.name} aria-label={`${model.name} สี${c.name}`} aria-pressed={chosen}
+                              <button key={c.id} title={colorNameT(c, lang)} aria-label={`${model.name} สี${c.name}`} aria-pressed={chosen}
                                 onClick={() => toggleModelColor(model.id, c.id)}
                                 className="w-4 h-4 rounded-full wb-btn"
                                 style={{ background: c.hex, border: chosen ? `2px solid ${T.accent}` : `1px solid ${T.border}`,
                                   boxShadow: chosen ? `0 0 0 1.5px ${T.surface}, 0 0 0 3px ${T.accent}` : 'none' }} />
                             )
                           })}
-                          <span className="text-xs" style={{ color: T.muted }}>{colorsOf(model).map(colorName).join(' + ')}</span>
+                          <span className="text-xs" style={{ color: T.muted }}>{colorsOf(model).map(colorLabel).join(' + ')}</span>
                         </div>
                       )}
                       {!model.error && model.fileUpload && (
                         <p className="text-xs mt-1.5 flex items-center gap-1.5" data-testid="file-send"
                           style={{ color: model.fileUpload === 'done' ? 'rgb(22 163 74)' : model.fileUpload === 'uploading' ? T.muted : '#d97706' }}>
-                          {model.fileUpload === 'uploading' && <><Loader2 size={11} className="animate-spin" />กำลังส่งไฟล์ให้ร้าน {Math.round((model.uploadPct ?? 0) * 100)}%</>}
-                          {model.fileUpload === 'done' && <><Check size={11} />ส่งไฟล์ให้ร้านแล้ว</>}
-                          {model.fileUpload === 'error' && <><AlertTriangle size={11} />ส่งไฟล์ให้ร้านไม่สำเร็จ
-                            <button className="underline" onClick={() => retrySend(model.id)} data-testid="file-send-retry">ลองใหม่</button></>}
-                          {model.fileUpload === 'toolarge' && <><AlertTriangle size={11} />ไฟล์ใหญ่เกิน {Math.floor(MAX_FILE_BYTES / 1024 / 1024)} MB ส่งทางเว็บไม่ได้ ร้านจะขอไฟล์ทาง LINE</>}
+                          {model.fileUpload === 'uploading' && <><Loader2 size={11} className="animate-spin" />{tr('กำลังส่งไฟล์ให้ร้าน', 'Sending the file to the shop')} {Math.round((model.uploadPct ?? 0) * 100)}%</>}
+                          {model.fileUpload === 'done' && <><Check size={11} />{tr('ส่งไฟล์ให้ร้านแล้ว', 'File sent to the shop')}</>}
+                          {model.fileUpload === 'error' && <><AlertTriangle size={11} />{tr('ส่งไฟล์ให้ร้านไม่สำเร็จ', 'Could not send the file to the shop')}
+                            <button className="underline" onClick={() => retrySend(model.id)} data-testid="file-send-retry">{tr('ลองใหม่', 'Retry')}</button></>}
+                          {model.fileUpload === 'toolarge' && <><AlertTriangle size={11} />{tr(`ไฟล์ใหญ่เกิน ${Math.floor(MAX_FILE_BYTES / 1024 / 1024)} MB ส่งทางเว็บไม่ได้ ร้านจะขอไฟล์ทาง LINE`, `File is over ${Math.floor(MAX_FILE_BYTES / 1024 / 1024)} MB and cannot be sent here; the shop will ask for it on LINE`)}</>}
                         </p>
                       )}
                       {(model.warnings ?? []).map(w => (
                         <p key={w} className="text-xs mt-1.5 flex items-start gap-1" style={{ color: '#d97706' }} data-testid="file-warning">
-                          <AlertTriangle size={11} className="shrink-0 mt-px" />{w}
+                          <AlertTriangle size={11} className="shrink-0 mt-px" />{warningText(w, lang)}
                           {/นิ้ว/.test(w) && model.id === primary?.id && (
                             <button className="ml-1 underline" data-testid="convert-inch"
-                              onClick={() => setCustomDims({ x: orig.x * 25.4, y: orig.y * 25.4, z: orig.z * 25.4 })}>แปลงเป็น mm (×25.4)</button>
+                              onClick={() => setCustomDims({ x: orig.x * 25.4, y: orig.y * 25.4, z: orig.z * 25.4 })}>{tr('แปลงเป็น mm (×25.4)', 'Convert to mm (×25.4)')}</button>
                           )}
                         </p>
                       ))}
@@ -1077,7 +1084,7 @@ export default function WizardPage() {
                 <button onClick={() => fileInputRef.current?.click()}
                   className="w-full py-3 rounded-xl border-dashed border text-sm font-medium flex items-center justify-center gap-2 hover:opacity-60 transition-opacity wb-btn"
                   style={{ borderColor: T.border, color: T.muted }}>
-                  <Plus size={13} /> เพิ่มไฟล์อีก
+                  <Plus size={13} /> {tr('เพิ่มไฟล์อีก', 'Add another file')}
                 </button>
               )}
             </div>
@@ -1091,7 +1098,7 @@ export default function WizardPage() {
 
                 {/* Material */}
                 <div>
-                  <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>วัสดุ</p>
+                  <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>{tr('วัสดุ', 'Material')}</p>
                   <div className="grid gap-1.5">
                     {materialOptions.map(m => {
                       const sel = material === m.id
@@ -1104,8 +1111,8 @@ export default function WizardPage() {
                           }}>
                           <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0" style={{ background: MATERIAL_DOTS[m.id] ?? '#94a3b8' }} />
                           <div className="min-w-0">
-                            <p className="text-sm font-semibold leading-tight">{m.name}</p>
-                            <p className="text-xs mt-0.5 leading-snug" style={{ color: T.muted }}>{m.desc}</p>
+                            <p className="text-sm font-semibold leading-tight">{materialText(m, lang).name}</p>
+                            <p className="text-xs mt-0.5 leading-snug" style={{ color: T.muted }}>{materialText(m, lang).desc}</p>
                           </div>
                         </button>
                       )
@@ -1116,11 +1123,11 @@ export default function WizardPage() {
                 {/* Color */}
                 <div>
                   <p className="text-xs font-semibold tracking-wide mb-2" style={{ color: T.muted }}>
-                    สีหลัก <span className="normal-case tracking-normal font-normal">· {colorName(colorId)}</span>
+                    {tr('สีหลัก', 'Main colour')} <span className="normal-case tracking-normal font-normal">· {colorLabel(colorId)}</span>
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {colorOptions.map(c => (
-                      <button key={c.id} onClick={() => setColorId(c.id)} title={c.name} aria-label={`สี${c.name}`}
+                      <button key={c.id} onClick={() => setColorId(c.id)} title={colorNameT(c, lang)} aria-label={`สี${c.name}`}
                         className="w-6 h-6 rounded-full transition-transform wb-btn"
                         style={{
                           background: c.hex,
@@ -1135,7 +1142,7 @@ export default function WizardPage() {
                 {/* Qty row — compact inline */}
                 {models.length > 0 && (
                   <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold tracking-wide" style={{ color: T.muted }}>จำนวน</p>
+                    <p className="text-xs font-semibold tracking-wide" style={{ color: T.muted }}>{tr('จำนวน', 'Quantity')}</p>
                     <div className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg"
                       style={{ background: T.surface2, border: `1px solid ${T.border}` }}>
                       <button onClick={() => models[0] && updateQty(models[0].id, models[0].quantity - 1)}
@@ -1147,7 +1154,7 @@ export default function WizardPage() {
                         className="w-5 h-5 flex items-center justify-center" style={{ color: T.muted }}>
                         <Plus size={11} />
                       </button>
-                      <span className="text-xs" style={{ color: T.muted }}>ชิ้น</span>
+                      <span className="text-xs" style={{ color: T.muted }}>{tr('ชิ้น', 'pcs')}</span>
                     </div>
                   </div>
                 )}
@@ -1155,7 +1162,7 @@ export default function WizardPage() {
 
               {/* Add-ons + rush */}
               <div className="px-4 pb-4 space-y-2" data-testid="addons">
-                <p className="text-xs font-semibold tracking-wide" style={{ color: T.muted }}>บริการเสริม</p>
+                <p className="text-xs font-semibold tracking-wide" style={{ color: T.muted }}>{tr('บริการเสริม', 'Extras')}</p>
                 {([
                   ['sanding', sanding, setSanding] as const,
                   ['painting', painting, setPainting] as const,
@@ -1170,10 +1177,10 @@ export default function WizardPage() {
                     <input type="checkbox" checked={rush && !!estimate?.quote.rushAvailable} disabled={!!estimate && !estimate.quote.rushAvailable}
                       onChange={e => setRush(e.target.checked)} className="mt-0.5 accent-blue-500" data-testid="addon-rush" />
                     <span>
-                      <b>{cfg.rush.label}</b> <span style={{ color: T.muted }}>+{cfg.rush.pct}%</span>
+                      <b>{cfgLabel(cfg.rush.label, DEFAULT_QUOTE_CONFIG.rush.label, 'Rush (within 1 day)', lang)}</b> <span style={{ color: T.muted }}>+{cfg.rush.pct}%</span>
                       {estimate && !estimate.quote.rushAvailable && (
                         <span className="block" style={{ color: T.muted }} data-testid="rush-unavailable">
-                          งานนี้พิมพ์นานเกิน {cfg.rush.maxPrintHours} ชม. ทำด่วนภายใน 1 วันไม่ทัน
+                          {tr(`งานนี้พิมพ์นานเกิน ${cfg.rush.maxPrintHours} ชม. ทำด่วนภายใน 1 วันไม่ทัน`, `This job prints longer than ${cfg.rush.maxPrintHours} h, too long for 1-day rush`)}
                         </span>
                       )}
                     </span>
@@ -1181,7 +1188,7 @@ export default function WizardPage() {
                 )}
                 {cfg.addons.multiColor.enabled && (
                   <p className="text-xs" style={{ color: T.muted }}>
-                    หลายสี: เลือกสีเพิ่มในแต่ละไฟล์ด้านซ้าย (+฿{cfg.addons.multiColor.perExtraColor}/สี/ชิ้น) หรือเขียนรายละเอียดในหมายเหตุตอนสั่งซื้อ
+                    {tr(`หลายสี: เลือกสีเพิ่มในแต่ละไฟล์ด้านซ้าย (+฿${cfg.addons.multiColor.perExtraColor}/สี/ชิ้น) หรือเขียนรายละเอียดในหมายเหตุตอนสั่งซื้อ`, `Multi-colour: pick extra colours on each file on the left (+฿${cfg.addons.multiColor.perExtraColor}/colour/pc) or describe it in the order note`)}
                   </p>
                 )}
               </div>
@@ -1193,9 +1200,9 @@ export default function WizardPage() {
                 {estimate && (
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
-                      { l: 'ปริมาตร', v: `${scaledVolume.toFixed(0)}`, u: 'cm³' },
-                      { l: 'น้ำหนัก', v: `${estimate.weightG.toFixed(0)}`, u: 'g' },
-                      { l: 'เวลาพิมพ์', v: formatTimeFull(estimate.printTimeSec), u: '' },
+                      { l: tr('ปริมาตร', 'Volume'), v: `${scaledVolume.toFixed(0)}`, u: 'cm³' },
+                      { l: tr('น้ำหนัก', 'Weight'), v: `${estimate.weightG.toFixed(0)}`, u: 'g' },
+                      { l: tr('เวลาพิมพ์', 'Print time'), v: formatTimeFull(estimate.printTimeSec), u: '' },
                     ].map(s => (
                       <div key={s.l} className="rounded-lg p-2 text-center" style={{ background: T.surface2 }}>
                         <p className="text-sm font-bold leading-tight">{s.v}<span className="text-xs ml-0.5" style={{ color: T.muted }}>{s.u}</span></p>
@@ -1207,26 +1214,26 @@ export default function WizardPage() {
 
                 {/* White quote card */}
                 <div className="rounded-xl p-4" style={{ background: T.text, color: T.bg }}>
-                  <p className="text-xs font-semibold tracking-wide mb-1" style={{ color: 'rgb(var(--background) / 0.5)' }}>ราคาประมาณ</p>
+                  <p className="text-xs font-semibold tracking-wide mb-1" style={{ color: 'rgb(var(--background) / 0.5)' }}>{tr('ราคาประมาณ', 'Estimated price')}</p>
                   <p className="text-4xl font-bold leading-none tracking-tight mb-3">
                     {estimate ? `฿${estimate.totalPrice.toLocaleString()}` : '—'}
                   </p>
                   <div className="space-y-1.5 pt-2 border-t border-background/10 text-sm" data-testid="live-items">
                     {(estimate ? estimate.quote.items : []).map(it => (
-                      <div key={it.key} className="flex justify-between gap-2" title={it.detail}>
-                        <span style={{ color: 'rgb(var(--background) / 0.55)' }}>{it.label}</span>
+                      <div key={it.key} className="flex justify-between gap-2" title={detailText(it.detail, lang)}>
+                        <span style={{ color: 'rgb(var(--background) / 0.55)' }}>{itemLabel(it, lang)}</span>
                         <span className="font-semibold">฿{it.amount.toLocaleString()}</span>
                       </div>
                     ))}
                     {estimate && estimate.shippingCost === 0 && (
-                      <div className="flex justify-between"><span style={{ color: 'rgb(var(--background) / 0.55)' }}>จัดส่ง</span><span className="font-semibold" style={{ color: 'rgb(22 163 74)' }}>ฟรี (รับเอง)</span></div>
+                      <div className="flex justify-between"><span style={{ color: 'rgb(var(--background) / 0.55)' }}>{tr('จัดส่ง', 'Delivery')}</span><span className="font-semibold" style={{ color: 'rgb(22 163 74)' }}>{tr('ฟรี (รับเอง)', 'Free (pickup)')}</span></div>
                     )}
                     {estimate && (
                       <p className="pt-1.5" style={{ color: 'rgb(var(--background) / 0.55)' }} data-testid="expected-date">
-                        คาดว่าได้รับ {thaiDate(estimate.quote.expectedDate)} (ประมาณ {estimate.quote.expectedDays} วัน)
+                        {tr('คาดว่าได้รับ', 'Expected')} {displayDate(estimate.quote.expectedDate, lang)} ({tr(`ประมาณ ${estimate.quote.expectedDays} วัน`, `about ${estimate.quote.expectedDays} days`)})
                       </p>
                     )}
-                    <p className="pt-1 text-xs" style={{ color: 'rgb(var(--background) / 0.45)' }}>ราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนชำระเงิน</p>
+                    <p className="pt-1 text-xs" style={{ color: 'rgb(var(--background) / 0.45)' }}>{tr('ราคาประมาณการ ร้านจะตรวจไฟล์และยืนยันราคาก่อนชำระเงิน', 'Estimated price. The shop checks your file and confirms the price before you pay.')}</p>
                   </div>
                 </div>
 
@@ -1244,7 +1251,7 @@ export default function WizardPage() {
                 <button onClick={nextStep} disabled={!canProceed}
                   className="w-full py-3 rounded-xl font-semibold text-base flex items-center justify-center gap-2 wb-btn hover:opacity-90 disabled:opacity-35"
                   style={{ background: T.accent, color: '#fff' }}>
-                  ถัดไป <ChevronRight size={16} />
+                  {tr('ถัดไป', 'Next')} <ChevronRight size={16} />
                 </button>
               </div>
             </div>
@@ -1254,15 +1261,15 @@ export default function WizardPage() {
         {/* ════════════════ STEP 2: Delivery & Confirm ════════════════ */}
         {step === 2 && (
           <div className="flex-1 p-6 space-y-5 max-w-[640px]">
-            <h2 className="text-xl font-semibold tracking-tight">จัดส่ง & ยืนยัน</h2>
+            <h2 className="text-xl font-semibold tracking-tight">{tr('จัดส่ง & ยืนยัน', 'Delivery & confirm')}</h2>
 
             {/* Delivery */}
             <div>
-              <p className="text-sm font-semibold tracking-wide mb-3" style={{ color: T.muted }}>วิธีรับสินค้า</p>
+              <p className="text-sm font-semibold tracking-wide mb-3" style={{ color: T.muted }}>{tr('วิธีรับสินค้า', 'How to receive it')}</p>
               <div className="grid grid-cols-2 gap-3">
                 {([
-                  { id: 'pickup' as Shipping, Icon: Store,  label: 'รับเอง',       sub: 'ฟรี',   sc: T.green },
-                  { id: 'postal' as Shipping, Icon: Truck,  label: 'ส่งไปรษณีย์', sub: `+฿${cfg.shipping.postal}`, sc: T.muted },
+                  { id: 'pickup' as Shipping, Icon: Store,  label: tr('รับเอง', 'Pickup'),       sub: tr('ฟรี', 'Free'),   sc: T.green },
+                  { id: 'postal' as Shipping, Icon: Truck,  label: tr('ส่งไปรษณีย์', 'Post'), sub: `+฿${cfg.shipping.postal}`, sc: T.muted },
                 ]).map(opt => {
                   const sel = shipping === opt.id
                   return (
@@ -1283,17 +1290,17 @@ export default function WizardPage() {
 
             {/* Summary */}
             <div className="rounded-xl p-5" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
-              <p className="text-sm font-semibold tracking-wide mb-4" style={{ color: T.muted }}>สรุปคำสั่งซื้อ</p>
+              <p className="text-sm font-semibold tracking-wide mb-4" style={{ color: T.muted }}>{tr('สรุปคำสั่งซื้อ', 'Order summary')}</p>
               {[
-                { l: 'จำนวน',       v: `${totalQty} ชิ้น` },
-                { l: 'วัสดุ',       v: cfg.materials.find(m => m.id === material)?.name ?? material },
+                { l: tr('จำนวน', 'Quantity'),       v: `${totalQty} ${tr('ชิ้น', 'pcs')}` },
+                { l: tr('วัสดุ', 'Material'),       v: (() => { const m = cfg.materials.find(x => x.id === material); return m ? materialText(m, lang).name : material })() },
                 { l: 'Infill',      v: `${infill}%` },
                 { l: 'Layer',       v: `${layerHeight} mm` },
-                { l: 'ขนาด',        v: `${customDims.x.toFixed(0)}×${customDims.y.toFixed(0)}×${customDims.z.toFixed(0)} mm` },
-                { l: 'จัดส่ง',      v: shipping === 'pickup' ? 'รับเอง (ฟรี)' : `ไปรษณีย์ (+฿${cfg.shipping.postal})` },
-                ...(estimate ? estimate.quote.items.filter(it => it.key !== 'shipping').map(it => ({ l: it.label, v: `฿${it.amount.toLocaleString()}` })) : []),
-                { l: 'ราคารวม (ประมาณการ)', v: estimate ? `฿${estimate.totalPrice.toLocaleString()}` : '—' },
-                { l: 'คาดว่าได้รับ', v: estimate ? thaiDate(estimate.quote.expectedDate) : '—' },
+                { l: tr('ขนาด', 'Size'),        v: `${customDims.x.toFixed(0)}×${customDims.y.toFixed(0)}×${customDims.z.toFixed(0)} mm` },
+                { l: tr('จัดส่ง', 'Delivery'),      v: shipping === 'pickup' ? tr('รับเอง (ฟรี)', 'Pickup (free)') : `${tr('ไปรษณีย์', 'Post')} (+฿${cfg.shipping.postal})` },
+                ...(estimate ? estimate.quote.items.filter(it => it.key !== 'shipping').map(it => ({ l: itemLabel(it, lang), v: `฿${it.amount.toLocaleString()}` })) : []),
+                { l: tr('ราคารวม (ประมาณการ)', 'Total (estimate)'), v: estimate ? `฿${estimate.totalPrice.toLocaleString()}` : '—' },
+                { l: tr('คาดว่าได้รับ', 'Expected'), v: estimate ? displayDate(estimate.quote.expectedDate, lang) : '—' },
               ].map((row, i, arr) => (
                 <div key={row.l} className="flex justify-between py-3"
                   style={{ borderBottom: i < arr.length - 1 ? `1px solid ${T.border}` : 'none' }}>
@@ -1307,12 +1314,12 @@ export default function WizardPage() {
               <button onClick={prevStep}
                 className="flex-1 py-4 rounded-xl font-medium text-base flex items-center justify-center gap-2 wb-btn hover:opacity-70"
                 style={{ background: T.surface, border: `1px solid ${T.border}`, color: T.muted }}>
-                <ChevronLeft size={16} /> ย้อนกลับ
+                <ChevronLeft size={16} /> {tr('ย้อนกลับ', 'Back')}
               </button>
               <button onClick={handleOrder} disabled={!estimate}
                 className="flex-1 py-4 rounded-xl font-semibold text-lg wb-btn hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed"
                 style={{ background: T.accent, color: '#fff' }}>
-                ยืนยันสั่งซื้อ →
+                {tr('ยืนยันสั่งซื้อ', 'Place order')} →
               </button>
             </div>
           </div>
