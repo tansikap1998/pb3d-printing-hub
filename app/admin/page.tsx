@@ -140,7 +140,7 @@ export default function AdminPage() {
   }, [loadOrders])
 
   /** Admin writes go through the server (admin session check), never straight to the sheet. */
-  const adminPatch = async (id: string, body: { status?: string; trackingNumber?: string | null; totalPrice?: number; shopNote?: string; expectedDate?: string }) => {
+  const adminPatch = async (id: string, body: { status?: string; trackingNumber?: string | null; totalPrice?: number; shopNote?: string; expectedDate?: string; notify?: "payment" | "message" }) => {
     const r = await fetch(`/api/admin/orders/${id}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     })
@@ -158,6 +158,37 @@ export default function AdminPage() {
       setSavedTrackingId(id)
       setTimeout(() => setSavedTrackingId(p => p === id ? null : p), 2000)
     } catch (e: any) { console.error(e); alert("บันทึกเลขพัสดุไม่สำเร็จ: " + (e?.message || "")) }
+  }
+
+  // contact the customer: copy their status-page link, ask again to pay, send a message
+  const [msgInputs, setMsgInputs] = useState<Record<string, string>>({})
+  const [contactDone, setContactDone] = useState<Record<string, string>>({})
+  const flash = (id: string, text: string) => {
+    setContactDone(p => ({ ...p, [id]: text }))
+    setTimeout(() => setContactDone(p => (p[id] === text ? { ...p, [id]: "" } : p)), 4000)
+  }
+  const customerLink = (id: string) => `${window.location.origin}/checkout/${id}`
+  const copyCustomerLink = async (id: string) => {
+    try { await navigator.clipboard.writeText(customerLink(id)); flash(id, "✓ คัดลอกลิงก์แล้ว ส่งให้ลูกค้าทาง LINE ได้เลย") }
+    catch { window.prompt("คัดลอกลิงก์นี้ไปส่งให้ลูกค้า:", customerLink(id)) }
+  }
+  const sendPaymentReminder = async (order: Order) => {
+    if (!confirm(`ส่งอีเมลขอให้ชำระเงิน ฿${order.pricing.total.toLocaleString()} ไปที่ ${order.customer.email}?`)) return
+    setUpdatingId(order.id)
+    try { await adminPatch(order.id, { notify: "payment" }); flash(order.id, "✓ ส่งอีเมลขอให้ชำระเงินแล้ว") }
+    catch (e: any) { alert("ส่งอีเมลไม่สำเร็จ: " + (e?.message || "")) }
+    setUpdatingId(null)
+  }
+  const sendMessage = async (order: Order) => {
+    const text = (msgInputs[order.id] ?? order.review.shopNote).trim()
+    if (!text) { alert("พิมพ์ข้อความถึงลูกค้าก่อน"); return }
+    setUpdatingId(order.id)
+    try {
+      await adminPatch(order.id, { shopNote: text, ...(order.customer.email ? { notify: "message" as const } : {}) })
+      await loadOrders()
+      flash(order.id, order.customer.email ? "✓ บันทึกและส่งอีเมลถึงลูกค้าแล้ว" : "✓ บันทึกแล้ว (ลูกค้าไม่มีอีเมล ข้อความขึ้นในหน้าสถานะ) คัดลอกลิงก์ส่งทาง LINE ด้วย")
+    } catch (e: any) { alert("ส่งข้อความไม่สำเร็จ: " + (e?.message || "")) }
+    setUpdatingId(null)
   }
 
   // review a new order: confirm (or correct) the price → the customer is e-mailed a payment link
@@ -457,7 +488,7 @@ export default function AdminPage() {
                           value={trackingInputs[order.id] ?? (order.delivery.trackingNumber || "")}
                           onChange={e => setTrackingInputs(p => ({ ...p, [order.id]: e.target.value }))}
                           placeholder="กรอกเลขพัสดุ..."
-                          className="flex-1 bg-foreground/[0.04] border border-foreground/10 rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-foreground/20 outline-none focus:border-blue-400/40 transition-all"
+                          className="flex-1 min-w-0 bg-foreground/[0.04] border border-foreground/10 rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-foreground/20 outline-none focus:border-blue-400/40 transition-all"
                         />
                         <button
                           onClick={() => saveTracking(order.id)}
@@ -467,6 +498,42 @@ export default function AdminPage() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Contact the customer */}
+                    {!isCancelled && (
+                      <div className="bg-emerald-400/[0.04] border border-emerald-400/20 rounded-2xl p-5 space-y-3" data-testid="contact-panel">
+                        <p className="text-xs font-medium text-emerald-400 flex items-center gap-2"><Send size={12} />ติดต่อลูกค้า</p>
+                        <div className="flex flex-wrap gap-2">
+                          <button onClick={() => copyCustomerLink(order.id)} data-testid="copy-link"
+                            className="px-4 py-2.5 rounded-xl border border-emerald-400/30 text-sm text-emerald-400 hover:bg-emerald-400/10">
+                            คัดลอกลิงก์ให้ลูกค้า (ชำระเงิน / สถานะ)
+                          </button>
+                          {(order.status === "pending" || order.status === "awaiting_verification") && (
+                            <button onClick={() => sendPaymentReminder(order)} disabled={!order.customer.email || isUpdating} data-testid="remind-pay"
+                              title={order.customer.email ? "" : "ลูกค้าไม่ได้ให้อีเมล"}
+                              className="px-4 py-2.5 rounded-xl border border-emerald-400/30 text-sm text-emerald-400 hover:bg-emerald-400/10 disabled:opacity-30 disabled:cursor-not-allowed">
+                              ส่งอีเมลขอให้ชำระเงิน
+                            </button>
+                          )}
+                        </div>
+                        {order.status !== "reviewing" && (
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <textarea rows={2} data-testid="customer-message" placeholder="ข้อความถึงลูกค้า เช่น ขอขนาดชิ้นงานจริง หรือขอให้ส่งไฟล์ใหม่ทาง LINE"
+                              value={msgInputs[order.id] ?? order.review.shopNote}
+                              onChange={e => setMsgInputs(p => ({ ...p, [order.id]: e.target.value }))}
+                              className="flex-1 bg-foreground/[0.04] border border-foreground/10 rounded-xl px-3 py-2.5 text-sm" />
+                            <button onClick={() => sendMessage(order)} disabled={isUpdating} data-testid="send-message"
+                              className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-medium disabled:opacity-40 sm:self-start">
+                              {order.customer.email ? "บันทึก + ส่งอีเมลถึงลูกค้า" : "บันทึก (แสดงในหน้าสถานะ)"}
+                            </button>
+                          </div>
+                        )}
+                        <p className="text-xs text-foreground/40">
+                          {order.customer.email ? `อีเมลลูกค้า: ${order.customer.email}` : "ลูกค้าไม่ได้ให้อีเมล ส่งลิงก์ทาง LINE หรือ SMS แทน"} · ข้อความจากร้านจะขึ้นในหน้าสถานะของลูกค้าด้วย
+                        </p>
+                        {contactDone[order.id] && <p className="text-sm text-emerald-400" data-testid="contact-done">{contactDone[order.id]}</p>}
+                      </div>
+                    )}
 
                     {/* Action buttons */}
                     {(order.status === "pending" || order.status === "awaiting_verification") && (

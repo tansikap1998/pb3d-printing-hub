@@ -114,7 +114,7 @@ test.describe("Admin orders", () => {
 
     // save tracking (persists) then ship
     await r.getByPlaceholder("กรอกเลขพัสดุ...").fill("TH123456789")
-    await r.getByRole("button", { name: "บันทึก" }).click()
+    await r.getByRole("button", { name: "บันทึก", exact: true }).click()
     await expect(r.getByRole("button", { name: "✓ บันทึกแล้ว" })).toBeVisible()
     expect((await adminGetOrder(page, id)).tracking_number).toBe("TH123456789")
     await page.reload()
@@ -148,6 +148,62 @@ test.describe("Admin orders", () => {
     await r.getByRole("button", { name: "✓ ยืนยันรับเงินแล้ว" }).click()
     await expect(r.getByText("ยืนยันแล้ว")).toBeVisible()
     expect((await adminGetOrder(page, id)).status).toBe("confirmed")
+  })
+
+  test("contact panel: copy the customer link, ask again to pay, send a message", async ({ page, request, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+    const id = await createOrder(request, { customer: { name: "ลูกค้า ทดสอบ", phone: "0812345678", address: "Bangkok", email: "cust@example.com" } })
+    await page.reload()
+    const r = row(page, id)
+    await r.getByText("ลูกค้า ทดสอบ").click()
+
+    // 1) copy link → the customer's own status/payment page
+    await r.getByTestId("copy-link").click()
+    await expect(r.getByTestId("contact-done")).toContainText("คัดลอกลิงก์แล้ว")
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/checkout/${id}$`))
+
+    // 2) payment reminder: e-mail with the pay button, status unchanged
+    const before = sentMail().length
+    page.once("dialog", d => { expect(d.message()).toContain("cust@example.com"); d.accept() })
+    await r.getByTestId("remind-pay").click()
+    await expect(r.getByTestId("contact-done")).toContainText("ส่งอีเมลขอให้ชำระเงินแล้ว")
+    const remind = sentMail().slice(before)
+    expect(remind).toHaveLength(1)
+    expect(remind[0]).toMatchObject({ to: "cust@example.com" })
+    expect(remind[0].subject).toContain("แจ้งชำระเงิน")
+    expect(remind[0].html).toContain(`/checkout/${id}`)
+    expect((await adminGetOrder(page, id)).status).toBe("pending")
+
+    // 3) message: saved, e-mailed, and shown on the customer's page
+    await r.getByTestId("customer-message").fill("ขอขนาดชิ้นงานจริง ส่งทาง LINE ได้เลยครับ")
+    await r.getByTestId("send-message").click()
+    await expect(r.getByTestId("contact-done")).toContainText("ส่งอีเมลถึงลูกค้าแล้ว")
+    const msg = sentMail().slice(before + 1)
+    expect(msg).toHaveLength(1)
+    expect(msg[0].subject).toContain("ข้อความจากร้าน")
+    expect(msg[0].html).toContain("ขอขนาดชิ้นงานจริง")
+    expect((await adminGetOrder(page, id)).shop_note).toBe("ขอขนาดชิ้นงานจริง ส่งทาง LINE ได้เลยครับ")
+    await page.goto(`/checkout/${id}`)
+    await expect(page.getByTestId("shop-note")).toContainText("ขอขนาดชิ้นงานจริง")
+
+    // the API refuses a payment reminder once the order is paid
+    await adminSetStatus(page, id, "confirmed")
+    expect((await page.request.patch(`/api/admin/orders/${id}`, { data: { notify: "payment" } })).status()).toBe(409)
+  })
+
+  test("contact panel without a customer e-mail: no reminder, message only saved", async ({ page, request }) => {
+    const id = await createOrder(request)
+    await page.reload()
+    const r = row(page, id)
+    await r.getByText("ลูกค้า ทดสอบ").click()
+    await expect(r.getByTestId("remind-pay")).toBeDisabled()
+    const before = sentMail().length
+    await r.getByTestId("customer-message").fill("รอชำระเงินครับ")
+    await r.getByTestId("send-message").click()
+    await expect(r.getByTestId("contact-done")).toContainText("ลูกค้าไม่มีอีเมล")
+    expect(sentMail().length).toBe(before)
+    expect((await adminGetOrder(page, id)).shop_note).toBe("รอชำระเงินครับ")
+    expect((await page.request.patch(`/api/admin/orders/${id}`, { data: { notify: "payment" } })).status()).toBe(400)
   })
 
   test("cancel asks for confirmation and locks the order", async ({ page, request }) => {

@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic"
 
 const STATUSES: readonly string[] = ORDER_STATUSES
 
-// PATCH /api/admin/orders/:id  { status?, trackingNumber?, totalPrice?, shopNote?, expectedDate? }
+// PATCH /api/admin/orders/:id  { status?, trackingNumber?, totalPrice?, shopNote?, expectedDate?, notify? }
+// notify: "payment" (ask again to pay, only while waiting for payment) or "message" (the shop's
+// note) e-mails the customer without changing the status.
 // Confirming a quote = { status: "pending", totalPrice } on a "reviewing" order. The customer
 // gets an e-mail whenever the status changes.
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
@@ -35,7 +37,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (body.expectedDate && !/^\d{4}-\d{2}-\d{2}$/.test(body.expectedDate)) return NextResponse.json({ error: "วันที่ไม่ถูกต้อง" }, { status: 400 })
     patch.expected_date = body.expectedDate || ""
   }
-  if (Object.keys(patch).length === 0) return NextResponse.json({ error: "Nothing to update" }, { status: 400 })
+  const notify = body.notify === "payment" || body.notify === "message" ? body.notify as "payment" | "message" : null
+  if (body.notify !== undefined && !notify) return NextResponse.json({ error: "Invalid notify" }, { status: 400 })
+  if (Object.keys(patch).length === 0 && !notify) return NextResponse.json({ error: "Nothing to update" }, { status: 400 })
 
   try {
     const before = await db.orders.get(params.id)
@@ -56,11 +60,23 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       if (diff !== 0) items.push({ key: "adjust", label: "ปรับราคาหลังตรวจไฟล์", detail: diff > 0 ? "ร้านปรับเพิ่ม" : "ร้านปรับลด", amount: diff })
       patch.price_items = JSON.stringify(items)
     }
-    patch.updated_at = nowBangkok()
-    const r = await db.orders.update(params.id, patch as any)
-    if (!r.order) return NextResponse.json({ error: "Not found" }, { status: 404 })
-    if (patch.status && patch.status !== before.status) await notifyCustomer(r.order, requestOrigin(req))
-    return NextResponse.json({ ok: true, order: { status: r.order.status, total_price: r.order.total_price } })
+    if (notify === "payment" && !["pending", "awaiting_verification"].includes(String(patch.status ?? before.status)))
+      return NextResponse.json({ error: "คำสั่งซื้อนี้ไม่ได้รอการชำระเงิน" }, { status: 409 })
+    if (notify && !before.customer_email) return NextResponse.json({ error: "ลูกค้าไม่ได้ให้อีเมลไว้ คัดลอกลิงก์ไปส่งทาง LINE แทน" }, { status: 400 })
+    let order = before
+    if (Object.keys(patch).length) {
+      patch.updated_at = nowBangkok()
+      const r = await db.orders.update(params.id, patch as any)
+      if (!r.order) return NextResponse.json({ error: "Not found" }, { status: 404 })
+      order = r.order
+    }
+    let mailed = false
+    if (patch.status && patch.status !== before.status) mailed = await notifyCustomer(order, requestOrigin(req))
+    else if (notify) {
+      mailed = await notifyCustomer(order, requestOrigin(req), notify)
+      if (!mailed) return NextResponse.json({ error: "ส่งอีเมลไม่สำเร็จ ลองใหม่ หรือคัดลอกลิงก์ไปส่งทาง LINE" }, { status: 502 })
+    }
+    return NextResponse.json({ ok: true, mailed, order: { status: order.status, total_price: order.total_price } })
   } catch (e) {
     return backendErrorResponse(e, "admin update order")
   }
