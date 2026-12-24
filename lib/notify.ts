@@ -1,5 +1,6 @@
 import { db, type Order } from "./sheetsDb"
 import { getQuoteConfig } from "./quoteConfigServer"
+import { shopEmailList } from "./quoteConfig"
 import { STATUS_LABELS, type OrderStatus } from "./orderInput"
 
 // E-mail notifications, sent by the Apps Script backend from the Google account
@@ -47,10 +48,12 @@ export async function notifyCustomer(o: Order, origin: string) {
     layout(STATUS_LABELS[status] ?? status, lines.join(""), { href, label: status === "pending" ? "ชำระเงิน" : "ดูสถานะคำสั่งซื้อ" }))
 }
 
-/** Shop: something needs attention (new order, payment, no-file request). */
+/** Shop: something needs attention (new order, payment, no-file request). One e-mail per shop address. */
 export async function notifyShop(subject: string, bodyHtml: string, link?: { href: string; label: string }, attachmentIds?: string[]) {
   const { cfg } = await getQuoteConfig()
-  return sendMail(cfg.contact.shopEmail, `[PB3D ร้าน] ${subject}`, layout(subject, bodyHtml, link), attachmentIds)
+  const html = layout(subject, bodyHtml, link)
+  const sent = await Promise.all(shopEmailList(cfg.contact.shopEmail).map(to => sendMail(to, `[PB3D ร้าน] ${subject}`, html, attachmentIds)))
+  return sent.some(Boolean)
 }
 
 /** Drive file ids from an order's "name: link" lines (customers' 3D files). */

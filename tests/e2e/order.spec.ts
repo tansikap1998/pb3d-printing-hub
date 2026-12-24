@@ -433,7 +433,7 @@ test.describe("No 3D file, LINE OA, file checks, multi-colour", () => {
     // shop e-mail comes from the quote settings
     const { emulatorPost } = await import("../../lib/sheetsEmulator")
     const { EMULATOR_FILE, sentMail, sheetTabs } = await import("../helpers")
-    emulatorPost(EMULATOR_FILE, "s", { secret: "s", action: "settings.set", key: "quoteConfig", value: JSON.stringify({ contact: { shopEmail: "shop@example.com" } }) })
+    emulatorPost(EMULATOR_FILE, "s", { secret: "s", action: "settings.set", key: "quoteConfig", value: JSON.stringify({ contact: { shopEmail: "shop@example.com, partner@example.com" } }) })
 
     await page.goto("/no-file")
     await page.getByTestId("nf-name").fill("คุณลูกค้า")
@@ -453,6 +453,7 @@ test.describe("No 3D file, LINE OA, file checks, multi-colour", () => {
     expect(String(row["รูป (Drive file IDs)"])).not.toBe("")
     const mails = sentMail()
     expect(mails.some(m => m.to === "shop@example.com" && /ไม่มีไฟล์/.test(m.subject))).toBe(true)
+    expect(mails.some(m => m.to === "partner@example.com" && /ไม่มีไฟล์/.test(m.subject))).toBe(true) // every shop address
     expect(mails.some(m => m.to === "cust@example.com")).toBe(true)
   })
 
