@@ -1,5 +1,6 @@
 "use client"
 import ThemeToggle from '@/components/ThemeToggle'
+import { useLang, LangToggle } from '@/lib/i18n'
 import { useState } from "react"
 import { signIn } from "next-auth/react"
 import Link from "next/link"
@@ -7,6 +8,7 @@ import { Loader2, Mail, Lock, AlertCircle } from "lucide-react"
 
 export default function AdminLoginPage() {
   const callbackUrl = "/admin"
+  const { tr } = useLang()
 
   const [email, setEmail]       = useState("")
   const [password, setPassword] = useState("")
@@ -26,20 +28,20 @@ export default function AdminLoginPage() {
         callbackUrl,
       })
       if (res?.error === "ADMIN_PASSWORD_NOT_SET") {
-        setError("ยังไม่ได้ตั้งรหัสผ่านแอดมิน (แท็บ Admins ใน Google Sheet หรือ ADMIN_PASSWORD ใน Vercel)")
+        setError(tr("ยังไม่ได้ตั้งรหัสผ่านแอดมิน (แท็บ Admins ใน Google Sheet หรือ ADMIN_PASSWORD ใน Vercel)", "No admin password is set (Admins tab in the Google Sheet, or ADMIN_PASSWORD in Vercel)"))
       } else if (res?.error === "LOGIN_LOCKED") {
-        setError("ใส่รหัสผิดหลายครั้ง บัญชีนี้ถูกล็อกชั่วคราว 15 นาที")
+        setError(tr("ใส่รหัสผิดหลายครั้ง บัญชีนี้ถูกล็อกชั่วคราว 15 นาที", "Too many wrong attempts; this account is locked for 15 minutes"))
       } else if (res?.error) {
-        setError("อีเมล์หรือรหัสผ่านไม่ถูกต้อง")
+        setError(tr("อีเมล์หรือรหัสผ่านไม่ถูกต้อง", "Wrong e-mail or password"))
       } else if (res?.ok) {
         // full page load: router.push could reuse the cached "/admin → login" redirect
         // from before sign-in and leave the admin stuck on this page
         window.location.assign(callbackUrl)
       } else {
-        setError("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่")
+        setError(tr("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่", "Sign-in failed, please try again"))
       }
     } catch {
-      setError("เครือข่ายขัดข้อง กรุณาลองใหม่")
+      setError(tr("เครือข่ายขัดข้อง กรุณาลองใหม่", "Network error, please try again"))
     } finally {
       setLoading(false)
     }
@@ -47,7 +49,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground flex items-center justify-center p-6">
-      <ThemeToggle className="absolute top-5 right-5" />
+      <div className="absolute top-5 right-5 flex items-center gap-2"><LangToggle /><ThemeToggle /></div>
       <div className="w-full max-w-sm space-y-5">
 
         {/* Logo */}
@@ -109,15 +111,15 @@ export default function AdminLoginPage() {
             className="w-full py-4 bg-foreground text-background font-header text-sm uppercase tracking-[0.2em] rounded-2xl hover:bg-foreground/90 transition-all disabled:opacity-30 flex items-center justify-center gap-2.5 shadow-lg active:scale-[0.98] mt-1"
           >
             {loading
-              ? <><Loader2 size={15} className="animate-spin" />กำลังเข้าสู่ระบบ…</>
-              : "เข้าสู่ระบบ"
+              ? <><Loader2 size={15} className="animate-spin" />{tr("กำลังเข้าสู่ระบบ…", "Signing in…")}</>
+              : tr("เข้าสู่ระบบ", "Sign in")
             }
           </button>
         </form>
 
         <div className="text-center">
           <Link href="/" className="text-sm text-foreground/25 hover:text-foreground/60 transition-colors">
-            ← กลับหน้าหลัก
+            ← {tr("กลับหน้าหลัก", "Back to home")}
           </Link>
         </div>
       </div>

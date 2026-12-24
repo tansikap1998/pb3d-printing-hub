@@ -272,7 +272,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await expect(page.locator('p[role="alert"]')).toHaveCount(0)
     await expect(confirm).toBeEnabled()
     // delete → disabled again, then re-add
-    await page.getByRole("button", { name: "Delete" }).click()
+    await page.getByRole("button", { name: "ลบ", exact: true }).click()
     await expect(confirm).toBeDisabled()
     await page.getByTestId("slip-input").setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: PNG_1PX })
     await confirm.click()
@@ -296,7 +296,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     // "Replace" opens the file picker and swaps the slip
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser"),
-      page.getByRole("button", { name: "Replace" }).click(),
+      page.getByRole("button", { name: "เปลี่ยน", exact: true }).click(),
     ])
     await chooser.setFiles({ name: "slip.png", mimeType: "image/png", buffer: PNG_1PX })
     await expect(page.getByAltText("Slip preview")).toBeVisible()
