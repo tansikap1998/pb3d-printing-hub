@@ -1,6 +1,9 @@
 "use client"
 import { useEffect, useState } from "react"
-import { ShoppingCart, ExternalLink, Package, Search } from "lucide-react"
+import { ShoppingCart, ExternalLink, Package, Search, Plus, Check } from "lucide-react"
+import Link from "next/link"
+import { useCart } from "@/lib/cart"
+import { DEFAULT_QUOTE_CONFIG, webPrice, type QuoteConfig } from "@/lib/quoteConfig"
 import { matchesSearch } from "@/lib/search"
 import type { ShopeeProduct } from "@/lib/shopee"
 
@@ -10,6 +13,13 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
   const [products, setProducts] = useState<ShopeeProduct[] | null>(null)
   const th = lang === "TH"
   const [q, setQ] = useState("")
+  const [cfg, setCfg] = useState<QuoteConfig>(DEFAULT_QUOTE_CONFIG)
+  const cart = useCart()
+  const [added, setAdded] = useState<string | null>(null)
+  useEffect(() => {
+    fetch("/api/quote-config").then(r => (r.ok ? r.json() : null)).then(d => { if (d?.config) setCfg(d.config) }).catch(() => {})
+  }, [])
+  const addToCart = (id: string) => { cart.add(id); setAdded(id); setTimeout(() => setAdded(a => (a === id ? null : a)), 1500) }
 
   useEffect(() => {
     let cancelled = false
@@ -30,16 +40,22 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
           <div className="max-w-2xl">
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-4">
-              {th ? "สินค้าพร้อมส่งจาก Shopee" : "Ready-made products on Shopee"}
+              {th ? "สินค้าพร้อมขาย" : "Ready-made products"}
             </h2>
             <p className="text-muted-foreground text-xl">
-              {th ? "เลือกสินค้าที่พิมพ์ไว้แล้ว กดสั่งซื้อผ่านร้าน PB-3D บน Shopee ได้ทันที" : "Pick a ready-made print and order it from our Shopee store."}
+              {th ? "สั่งบนเว็บได้เลย ราคาถูกกว่าใน Shopee หรือจะกดไปสั่งในร้าน PB-3D บน Shopee ก็ได้" : "Order here on our site for less than on Shopee, or buy from our Shopee store."}
             </p>
           </div>
           <a href={SHOP_URL} target="_blank" rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-base text-muted-foreground hover:text-foreground transition-colors">
             {th ? "ดูสินค้าทั้งหมดในร้าน" : "See the whole store"} <ExternalLink className="w-4 h-4" />
           </a>
+          {cart.count > 0 && (
+            <Link href="/cart" data-testid="cart-link-section"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-foreground text-background text-base font-medium">
+              <ShoppingCart className="w-4 h-4" />{th ? `ตะกร้า (${cart.count})` : `Cart (${cart.count})`}
+            </Link>
+          )}
         </div>
 
         {products.length > 4 && (
@@ -75,18 +91,39 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
               <div className="flex flex-col flex-1 p-5">
                 <h3 className="font-semibold tracking-tight leading-snug mb-1 line-clamp-2">{p.name}</h3>
                 {p.description && <p className="text-base text-muted-foreground line-clamp-2 mb-3">{p.description}</p>}
-                <div className="mt-auto pt-3 flex items-center justify-between gap-3">
-                  <span className="text-xl font-semibold">
-                    {p.price !== null ? `฿${p.price.toLocaleString()}` : ""}
-                  </span>
-                  <a href={p.url} target="_blank" rel="noopener noreferrer"
-                    data-testid="shopee-buy"
-                    aria-label={`${th ? "สั่งซื้อ" : "Buy"} ${p.name} ${th ? "บน Shopee" : "on Shopee"}`}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#EE4D2D] text-white rounded-lg text-base font-medium hover:opacity-90 transition-opacity">
-                    <ShoppingCart className="w-4 h-4" />
-                    {th ? "สั่งซื้อ" : "Buy now"}
-                  </a>
-                </div>
+                {(() => {
+                  const web = cfg.shop.enabled ? webPrice(p.price, cfg) : null
+                  return (
+                    <div className="mt-auto pt-3 space-y-3">
+                      <div className="flex items-baseline gap-2 flex-wrap" data-testid="product-price">
+                        {web !== null ? (
+                          <>
+                            <span className="text-xl font-semibold">฿{web.toLocaleString()}</span>
+                            {web < (p.price ?? 0) && <span className="text-sm text-muted-foreground line-through">฿{p.price!.toLocaleString()}</span>}
+                            {web < (p.price ?? 0) && <span className="text-xs font-medium text-emerald-500">{th ? "ซื้อบนเว็บถูกกว่า" : "cheaper on our site"}</span>}
+                          </>
+                        ) : <span className="text-xl font-semibold">{p.price !== null ? `฿${p.price.toLocaleString()}` : ""}</span>}
+                      </div>
+                      <div className="flex gap-2">
+                        {web !== null && (
+                          <button type="button" onClick={() => addToCart(p.id)} data-testid="add-to-cart"
+                            aria-label={`${th ? "ใส่ตะกร้า" : "Add to cart"} ${p.name}`}
+                            className="flex-1 whitespace-nowrap inline-flex items-center justify-center gap-2 px-3 py-2.5 bg-foreground text-background rounded-lg text-base font-medium hover:opacity-90 transition-opacity">
+                            {added === p.id ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                            {added === p.id ? (th ? "ใส่แล้ว" : "Added") : (th ? "ใส่ตะกร้า" : "Add to cart")}
+                          </button>
+                        )}
+                        <a href={p.url} target="_blank" rel="noopener noreferrer"
+                          data-testid="shopee-buy"
+                          aria-label={`${th ? "สั่งซื้อ" : "Buy"} ${p.name} ${th ? "บน Shopee" : "on Shopee"}`}
+                          className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-base font-medium hover:opacity-90 transition-opacity ${web !== null ? "border border-[#EE4D2D]/50 text-[#EE4D2D]" : "flex-1 bg-[#EE4D2D] text-white"}`}>
+                          <ShoppingCart className="w-4 h-4" />
+                          {web !== null ? "Shopee" : (th ? "สั่งซื้อ" : "Buy now")}
+                        </a>
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
             </article>
           ))}

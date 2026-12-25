@@ -127,7 +127,7 @@ export function orderFileIds(o: Partial<Order>): string[] {
 
 export function orderSummaryHtml(o: Partial<Order>) {
   return `<p><b>${esc(o.customer_name)}</b> · ${esc(o.customer_phone)}${o.customer_email ? ` · ${esc(o.customer_email)}` : ""}</p>
-  <p>${esc(o.file_name)} · ${esc(o.material)} · ${esc(o.color)} · ${esc(o.quantity)} ชิ้น · infill ${esc(o.infill)}%</p>
+  <p>${o.technology === "SHOP" ? `${esc(o.material)}: ${esc(o.file_name)}` : `${esc(o.file_name)} · ${esc(o.material)} · ${esc(o.color)} · ${esc(o.quantity)} ชิ้น · infill ${esc(o.infill)}%`}</p>
   ${o.addons ? `<p>บริการเสริม: ${esc(o.addons)}${String(o.rush) === "true" || o.rush === true ? " · งานด่วน" : ""}</p>` : ""}
   ${o.file_warnings ? `<p style="color:#b45309">คำเตือนไฟล์: ${esc(o.file_warnings)}</p>` : ""}
   ${o.model_files ? `<p><b>ไฟล์งาน</b> (แนบมากับอีเมลนี้ ถ้าไม่เกิน 24 MB · หรือเปิดจาก Google Drive):<br>${String(o.model_files).split("\n")

@@ -402,13 +402,13 @@ test.describe("Shopee product links", () => {
     await home.goto("/")
     const section = home.getByTestId("shopee-products")
     await expect(section).toBeVisible()
-    await expect(section.getByText("สินค้าพร้อมส่งจาก Shopee")).toBeVisible()
+    await expect(section.getByText("สินค้าพร้อมขาย")).toBeVisible()
     const cards = section.getByTestId("shopee-product-card")
     await expect(cards).toHaveCount(2)
     await expect(cards.first()).toContainText("ขาตั้งโทรศัพท์")
     await expect(cards.first()).toContainText("฿249")
     const buy = cards.first().getByTestId("shopee-buy")
-    await expect(buy).toHaveText(/สั่งซื้อ/)
+    await expect(buy).toHaveText(/Shopee/)
     await expect(buy).toHaveAttribute("href", "https://shopee.co.th/Phone-Stand-PLA-i.9883965.23456789012?sp_atk=abc")
     await expect(buy).toHaveAttribute("target", "_blank")
     await expect(buy).toHaveAttribute("rel", /noopener/)
@@ -420,7 +420,7 @@ test.describe("Shopee product links", () => {
     await popup.close()
     // English label
     await home.getByRole("button", { name: /^EN$/ }).first().click()
-    await expect(cards.first().getByTestId("shopee-buy")).toHaveText(/Buy now/)
+    await expect(cards.first().getByTestId("shopee-buy")).toHaveText(/Shopee/)
 
     // ── hide one → disappears from home ──
     await rows.nth(1).getByRole("button", { name: "ซ่อนสินค้า" }).click()
@@ -471,6 +471,58 @@ test.describe("Home page product search", () => {
     await page.getByTestId("shopee-products-search").fill("หุ่นยนต์")
     await expect(cards).toHaveCount(0)
     await expect(page.getByTestId("shopee-products-none")).toContainText("ไม่พบสินค้า")
+  })
+})
+
+test.describe("Ready-made products sold on the website", () => {
+  test("add to cart on the home page, order from the cart, pay on the status page", async ({ page }) => {
+    await loginAsAdmin(page)
+    const mk = async (name: string, price: number, i: number) =>
+      (await (await page.request.post("/api/shopee-products", { data: { name, url: `https://shopee.co.th/item-i.9883965.${2000 + i}`, price } })).json()).product.id
+    const stand = await mk("ขาตั้งโทรศัพท์", 100, 0)
+    await mk("กล่องเก็บของ", 60, 1)
+
+    await page.goto("/")
+    const card = page.getByTestId("shopee-product-card").filter({ hasText: "ขาตั้งโทรศัพท์" })
+    await expect(card.getByTestId("product-price")).toContainText("฿95")      // 5% less than Shopee ฿100
+    await expect(card.getByTestId("product-price")).toContainText("฿100")
+    await expect(card.getByTestId("shopee-buy")).toHaveAttribute("href", /shopee\.co\.th/)
+    await card.getByTestId("add-to-cart").click()
+    await card.getByTestId("add-to-cart").click()
+    await page.getByTestId("shopee-product-card").filter({ hasText: "กล่องเก็บของ" }).getByTestId("add-to-cart").click()
+    await expect(page.getByTestId("cart-float")).toContainText("3")
+
+    await page.getByTestId("cart-float").click()
+    await expect(page).toHaveURL(/\/cart$/)
+    await expect(page.getByTestId("cart-line")).toHaveCount(2)
+    await expect(page.getByTestId("cart-total")).toHaveText("฿247")          // 2 × 95 + 57, pickup
+    await page.getByTestId("cart-ship-postal").click()
+    await expect(page.getByTestId("cart-total")).toHaveText("฿247")          // ฿247 ≥ ฿200 → parcel free
+    await page.getByTestId("cart-line").filter({ hasText: "ขาตั้งโทรศัพท์" }).getByRole("button", { name: "ลดจำนวน" }).click()
+    await expect(page.getByTestId("cart-total")).toHaveText("฿197")          // 95 + 57 + ฿45 shipping
+    await page.getByTestId("cart-line").filter({ hasText: "ขาตั้งโทรศัพท์" }).getByTestId("cart-note").fill("สีดำ")
+    await page.getByTestId("cart-name").fill("ลูกค้า ทดสอบ")
+    await page.getByTestId("cart-phone").fill("0812345678")
+    await expect(page.getByTestId("cart-submit")).toBeDisabled()               // postal needs an address
+    await page.getByTestId("cart-address").fill("Bangkok 10110")
+    await page.getByTestId("cart-submit").click()
+
+    await expect(page).toHaveURL(/\/checkout\/[0-9a-f-]{36}$/)
+    const id = page.url().split("/").pop()!
+    await expect(page.getByTestId("order-status")).toContainText("รอชำระเงิน")
+    await expect(page.getByTestId("status-total")).toContainText("197")
+    await expect(page.getByTestId("status-items")).toContainText("ขาตั้งโทรศัพท์")
+    await expect(page.getByTestId("pay-shopee")).toHaveCount(0)               // no "pay via the ฿59 Shopee listing" for products
+    const o = await adminGetOrder(page, id)
+    expect(o).toMatchObject({ status: "pending", technology: "SHOP", total_price: 197, shipping_method: "postal" })
+    expect(String(o.notes)).toContain("ขาตั้งโทรศัพท์ × 1 (สีดำ)")
+    await page.goto("/")
+    await expect(page.getByTestId("cart-float")).toHaveCount(0)               // cart emptied after ordering
+
+    // prices come from the server: an unknown product is refused
+    const bad = await page.request.post("/api/shop-orders", { data: { items: [{ id: "nope", qty: 1 }], customer: { name: "x", phone: "1" }, shippingMethod: "pickup" } })
+    expect(bad.status()).toBe(409)
+    expect(stand).toBeTruthy()
   })
 })
 

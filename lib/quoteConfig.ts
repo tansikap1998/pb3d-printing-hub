@@ -63,6 +63,8 @@ export interface QuoteConfig {
   }
   /** shopEmail: one or more addresses, comma-separated; each gets the shop notifications */
   contact: { shopEmail: string; lineUrl: string }
+  /** ready-made products (the Shopee list) sold on the website: price = Shopee price − webDiscountPct % */
+  shop: { enabled: boolean; webDiscountPct: number; printDays: number }
 }
 
 export const DEFAULT_QUOTE_CONFIG: QuoteConfig = {
@@ -135,6 +137,7 @@ export const DEFAULT_QUOTE_CONFIG: QuoteConfig = {
     shopeeUnitPrice: 59,
   },
   contact: { shopEmail: "", lineUrl: "https://lin.ee/R8Vd7q5" },
+  shop: { enabled: true, webDiscountPct: 5, printDays: 2 },
 }
 
 /** "a@x.com, b@y.com" → valid, de-duplicated addresses (at most 10). */
@@ -217,6 +220,8 @@ export function sanitizeQuoteConfig(input: unknown): QuoteConfig {
       shopeeUnitPrice: n(p.shopeeUnitPrice, D.payment.shopeeUnitPrice, 1, 1e5),
     },
     contact: { shopEmail, lineUrl: url(c.lineUrl, D.contact.lineUrl) },
+    shop: { enabled: b(obj(i.shop).enabled, D.shop.enabled), webDiscountPct: n(obj(i.shop).webDiscountPct, D.shop.webDiscountPct, 0, 90),
+      printDays: Math.round(n(obj(i.shop).printDays, D.shop.printDays, 0, 60)) },
   }
 }
 
@@ -226,4 +231,10 @@ export function colorsForMaterial(cfg: QuoteConfig, materialId: string): ColorCf
   const allowed = cfg.materials.find(m => m.id === materialId)?.colors ?? []
   const list = allowed.length ? on.filter(c => allowed.includes(c.id)) : on
   return list.length ? list : on
+}
+
+/** Website price of a ready-made product: the Shopee price less the web discount, whole baht. */
+export function webPrice(shopeePrice: number | null | undefined, cfg: QuoteConfig): number | null {
+  if (!(Number(shopeePrice) > 0)) return null
+  return Math.max(1, Math.floor(Number(shopeePrice) * (1 - cfg.shop.webDiscountPct / 100)))
 }

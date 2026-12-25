@@ -28,7 +28,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
         id: o.id, status: o.status, total_price: o.total_price, created_at: o.created_at, has_slip: !!o.slip_file_id,
         customer_name: o.customer_name, customer_phone_masked: maskPhone(o.customer_phone),
         customer_email_masked: maskEmail(o.customer_email),
-        file_name: o.file_name, material: o.material, color: o.color, quantity: o.quantity,
+        file_name: o.file_name, technology: o.technology, material: o.material, color: o.color, quantity: o.quantity,
         infill: o.infill, layer_height: o.layer_height, notes: o.notes,
         estimate_price: o.estimate_price, price_items: o.price_items, shop_note: o.shop_note,
         expected_date: o.expected_date, rush: o.rush, addons: o.addons, shipping_method: o.shipping_method,

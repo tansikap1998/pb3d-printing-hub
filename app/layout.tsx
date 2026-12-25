@@ -3,6 +3,7 @@ import './globals.css'
 import { Providers } from '@/components/Providers'
 import CookieBanner from '@/components/CookieBanner'
 import LineButton from '@/components/LineButton'
+import CartButton from '@/components/CartButton'
 import { themeInitScript } from '@/components/ThemeProvider'
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           {children}
           <LineButton />
+          <CartButton />
           <CookieBanner />
         </Providers>
       </body>
