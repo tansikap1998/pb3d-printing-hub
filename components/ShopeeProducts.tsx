@@ -13,13 +13,15 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
   const [products, setProducts] = useState<ShopeeProduct[] | null>(null)
   const th = lang === "TH"
   const [q, setQ] = useState("")
+  const [showAll, setShowAll] = useState(false)
   const [cfg, setCfg] = useState<QuoteConfig>(DEFAULT_QUOTE_CONFIG)
   const cart = useCart()
   const [added, setAdded] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<Record<string, string>>({})   // product id → option name
   useEffect(() => {
     fetch("/api/quote-config").then(r => (r.ok ? r.json() : null)).then(d => { if (d?.config) setCfg(d.config) }).catch(() => {})
   }, [])
-  const addToCart = (id: string) => { cart.add(id); setAdded(id); setTimeout(() => setAdded(a => (a === id ? null : a)), 1500) }
+  const addToCart = (id: string, variant = "") => { cart.add(id, variant); setAdded(id); setTimeout(() => setAdded(a => (a === id ? null : a)), 1500) }
 
   useEffect(() => {
     let cancelled = false
@@ -32,7 +34,7 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
 
   // Nothing to show → keep the home page clean
   if (!products || products.length === 0) return null
-  const shown = products.filter(p => matchesSearch(q, [p.name, p.description, p.price]))
+  const shown = products.filter(p => matchesSearch(q, [p.name, p.description, p.price, ...(p.variants ?? []).map(v => v.n)]))
 
   return (
     <section id="shop" data-testid="shopee-products" className="py-24 px-6 border-t border-border">
@@ -73,10 +75,10 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
           </p>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {shown.map(p => (
+          {(showAll || q.trim() ? shown : shown.slice(0, 8)).map(p => (
             <article key={p.id} data-testid="shopee-product-card"
               className="group flex flex-col bg-card border border-border rounded-2xl overflow-hidden hover:border-muted-foreground/40 transition-colors">
-              <a href={p.url} target="_blank" rel="noopener noreferrer" className="block aspect-square bg-muted overflow-hidden" tabIndex={-1} aria-hidden="true">
+              <a href={p.url} target="_blank" rel="noopener noreferrer" className={`block bg-muted overflow-hidden ${p.imageUrl ? "aspect-square" : "h-28"}`} tabIndex={-1} aria-hidden="true">
                 {p.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer"
@@ -92,21 +94,32 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
                 <h3 className="font-semibold tracking-tight leading-snug mb-1 line-clamp-2">{p.name}</h3>
                 {p.description && <p className="text-base text-muted-foreground line-clamp-2 mb-3">{p.description}</p>}
                 {(() => {
-                  const web = cfg.shop.enabled ? webPrice(p.price, cfg) : null
+                  const opts = p.variants ?? []
+                  const opt = opts.find(v => v.n === chosen[p.id]) ?? opts[0]
+                  const shopee = opt ? opt.p : p.price
+                  const web = cfg.shop.enabled ? webPrice(shopee, cfg) : null
+                  const range = opts.length > 1 && Math.min(...opts.map(v => v.p)) !== Math.max(...opts.map(v => v.p))
                   return (
                     <div className="mt-auto pt-3 space-y-3">
                       <div className="flex items-baseline gap-2 flex-wrap" data-testid="product-price">
                         {web !== null ? (
                           <>
                             <span className="text-xl font-semibold">฿{web.toLocaleString()}</span>
-                            {web < (p.price ?? 0) && <span className="text-sm text-muted-foreground line-through">฿{p.price!.toLocaleString()}</span>}
-                            {web < (p.price ?? 0) && <span className="text-xs font-medium text-emerald-500">{th ? "ซื้อบนเว็บถูกกว่า" : "cheaper on our site"}</span>}
+                            {web < (shopee ?? 0) && <span className="text-sm text-muted-foreground line-through">฿{shopee!.toLocaleString()}</span>}
+                            {web < (shopee ?? 0) && <span className="text-xs font-medium text-emerald-500">{th ? "ซื้อบนเว็บถูกกว่า" : "cheaper on our site"}</span>}
                           </>
                         ) : <span className="text-xl font-semibold">{p.price !== null ? `฿${p.price.toLocaleString()}` : ""}</span>}
                       </div>
+                      {opts.length > 1 && (
+                        <select value={opt?.n ?? ""} onChange={e => setChosen(c => ({ ...c, [p.id]: e.target.value }))} data-testid="product-variant"
+                          aria-label={th ? `ตัวเลือกของ ${p.name}` : `Option for ${p.name}`}
+                          className="w-full bg-background border border-border rounded-lg px-3 py-2 text-sm">
+                          {opts.map(v => <option key={v.n} value={v.n}>{v.n || "-"}{range ? ` · ฿${(cfg.shop.enabled ? webPrice(v.p, cfg) : v.p)?.toLocaleString()}` : ""}</option>)}
+                        </select>
+                      )}
                       <div className="flex gap-2">
                         {web !== null && (
-                          <button type="button" onClick={() => addToCart(p.id)} data-testid="add-to-cart"
+                          <button type="button" onClick={() => addToCart(p.id, opt?.n ?? "")} data-testid="add-to-cart"
                             aria-label={`${th ? "ใส่ตะกร้า" : "Add to cart"} ${p.name}`}
                             className="flex-1 whitespace-nowrap inline-flex items-center justify-center gap-2 px-3 py-2.5 bg-foreground text-background rounded-lg text-base font-medium hover:opacity-90 transition-opacity">
                             {added === p.id ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -128,6 +141,14 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
             </article>
           ))}
         </div>
+        {!showAll && !q.trim() && shown.length > 8 && (
+          <div className="mt-8 text-center">
+            <button type="button" onClick={() => setShowAll(true)} data-testid="shopee-products-more"
+              className="px-6 py-3 rounded-xl border border-border text-base font-medium hover:bg-muted">
+              {th ? `ดูสินค้าทั้งหมด (${shown.length})` : `See all products (${shown.length})`}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   )

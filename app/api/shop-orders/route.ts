@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { randomUUID } from "crypto"
 import { db, nowBangkok, backendErrorResponse } from "@/lib/sheetsDb"
 import { listProducts } from "@/lib/shopeeStore"
+import { withVariants } from "@/lib/shopVariants"
 import { getQuoteConfig } from "@/lib/quoteConfigServer"
 import { webPrice } from "@/lib/quoteConfig"
 import { addDaysBangkok } from "@/lib/quotePricing"
@@ -25,20 +26,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: shippingMethod === "postal" ? "กรุณากรอกชื่อ เบอร์โทร และที่อยู่จัดส่ง" : "กรุณากรอกชื่อและเบอร์โทร" }, { status: 400 })
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "อีเมลไม่ถูกต้อง" }, { status: 400 })
   const wanted = (Array.isArray(b?.items) ? b.items : []).slice(0, 30)
-    .map((it: any) => ({ id: str(it?.id, 100), qty: Math.trunc(Number(it?.qty)), note: str(it?.note, 200) }))
+    .map((it: any) => ({ id: str(it?.id, 100), variant: str(it?.variant, 100), qty: Math.trunc(Number(it?.qty)), note: str(it?.note, 200) }))
     .filter((it: any) => it.id && it.qty >= 1 && it.qty <= 999)
   if (!wanted.length) return NextResponse.json({ error: "ตะกร้าว่าง" }, { status: 400 })
 
   try {
     const { cfg } = await getQuoteConfig()
     if (!cfg.shop.enabled) return NextResponse.json({ error: "ตอนนี้ร้านปิดการขายสินค้าบนเว็บ กรุณาสั่งผ่าน Shopee" }, { status: 409 })
-    const products = new Map((await listProducts({ activeOnly: true })).map(p => [p.id, p]))
+    const products = new Map((await withVariants(await listProducts({ activeOnly: true }))).map(p => [p.id, p]))
     const lines: { name: string; qty: number; unit: number; note: string }[] = []
     for (const it of wanted) {
       const p = products.get(it.id)
-      const unit = p ? webPrice(p.price, cfg) : null
+      // a product with options is priced by the option chosen
+      const opt = p?.variants?.length ? p.variants.find(v => v.n === it.variant) : undefined
+      const unit = p && (!p.variants?.length || opt) ? webPrice(opt ? opt.p : p.price, cfg) : null
       if (!p || unit === null) return NextResponse.json({ error: "มีสินค้าในตะกร้าที่ไม่ได้ขายแล้ว กรุณาลบออกแล้วลองใหม่", missing: it.id }, { status: 409 })
-      lines.push({ name: p.name, qty: it.qty, unit, note: it.note })
+      lines.push({ name: opt?.n ? `${p.name} (${opt.n})` : p.name, qty: it.qty, unit, note: it.note })
     }
     const items: { key: string; label: string; detail: string; amount: number }[] = lines.map(l => ({
       key: "product", label: l.name.slice(0, 80), detail: `${l.qty} × ฿${l.unit.toLocaleString()}${l.note ? ` · ${l.note}` : ""}`.slice(0, 160), amount: l.qty * l.unit,

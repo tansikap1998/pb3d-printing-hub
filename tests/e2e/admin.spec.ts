@@ -526,6 +526,62 @@ test.describe("Ready-made products sold on the website", () => {
   })
 })
 
+test.describe("Shopee export import with options", () => {
+  test("import adds products with options; customers pick an option and pay its price", async ({ page }) => {
+    const { parseShopeeSalesInfo } = await import("../../lib/shopee")
+    const rows = [
+      ["et_title_product_id", "et_title_product_name", "et_title_variation_id", "et_title_variation_name", "et_title_parent_sku", "et_title_variation_sku", "et_title_variation_price"],
+      ["sales_info", "x"], ["รหัสสินค้า", "ชื่อสินค้า"], ["", "", "", "", "", "", "จำเป็นต้องกรอก"],
+      ["56422907355", "ตลับใส่เหรียญ ดอกซากุระ", "1", "สีชมพู", "", "", "129"],
+      ["56422907355", "ตลับใส่เหรียญ ดอกซากุระ", "2", "สีชมพู + พวงกุญแจ", "", "", "169"],
+      ["43522415137", "คลิปหนีบเอกสาร", "3", "Black (สีดำ)", "", "", "39"],
+      ["43522415137", "คลิปหนีบเอกสาร", "4", "White (สีขาว)", "", "", "39"],
+      ["24267343976", "PB3D บริการรับพิมพ์ 3D Printing จากไฟล์", "5", "PLA", "", "", "59"],
+    ]
+    const items = parseShopeeSalesInfo(rows)
+    expect(items.map(i => [i.itemId, i.variants.length])).toEqual([["56422907355", 2], ["43522415137", 2], ["24267343976", 1]])
+
+    await loginAsAdmin(page)
+    const r = await page.request.post("/api/admin/shopee-import", { data: { products: items } })
+    expect(await r.json()).toMatchObject({ ok: true, added: 3, updated: 0 })
+    // importing again only updates
+    expect(await (await page.request.post("/api/admin/shopee-import", { data: { products: items } })).json()).toMatchObject({ added: 0, updated: 3 })
+    const all = (await (await page.request.get("/api/shopee-products?all=1")).json()).products
+    expect(all.find((p: any) => p.name.includes("บริการรับพิมพ์")).active).toBe(false)   // the print-service listing stays hidden
+    const coin = all.find((p: any) => p.name.includes("ซากุระ"))
+    expect(coin).toMatchObject({ price: 129, url: "https://shopee.co.th/product/9883965/56422907355" })
+    expect(coin.variants).toEqual([{ n: "สีชมพู", p: 129 }, { n: "สีชมพู + พวงกุญแจ", p: 169 }])
+    // the shop's own photo (bundled with the site) shows when no picture was set
+    const clip = all.find((p: any) => p.name.includes("คลิปหนีบ"))
+    expect(clip.imageUrl).toBe("/products/43522415137.webp")
+    expect(all.find((p: any) => p.name.includes("บริการรับพิมพ์")).imageUrl).toBeNull()
+    expect((await page.request.get(clip.imageUrl)).headers()["content-type"]).toContain("image/webp")
+    // saving the product in the admin form keeps that photo
+    const save = await page.request.patch(`/api/shopee-products/${clip.id}`, { data: { imageUrl: clip.imageUrl } })
+    expect(save.ok()).toBe(true)
+
+    await page.goto("/")
+    await expect(page.getByTestId("shopee-product-card").filter({ hasText: "คลิปหนีบ" }).locator('img[src="/products/43522415137.webp"]')).toBeVisible()
+    const card = page.getByTestId("shopee-product-card").filter({ hasText: "ซากุระ" })
+    await expect(card.getByTestId("product-price")).toContainText("฿122")              // 129 − 5% → 122
+    await card.getByTestId("product-variant").selectOption("สีชมพู + พวงกุญแจ")
+    await expect(card.getByTestId("product-price")).toContainText("฿160")              // 169 − 5% → 160
+    await card.getByTestId("add-to-cart").click()
+    await page.goto("/cart")
+    await expect(page.getByTestId("cart-variant")).toContainText("สีชมพู + พวงกุญแจ")
+    await expect(page.getByTestId("cart-total")).toHaveText("฿160")
+    await page.getByTestId("cart-name").fill("ลูกค้า ทดสอบ")
+    await page.getByTestId("cart-phone").fill("0812345678")
+    await page.getByTestId("cart-submit").click()
+    await expect(page).toHaveURL(/\/checkout\//)
+    await expect(page.getByTestId("status-items")).toContainText("ตลับใส่เหรียญ ดอกซากุระ (สีชมพู + พวงกุญแจ)")
+    await expect(page.getByTestId("status-total")).toContainText("160")
+    // an option that does not exist is refused by the server
+    const bad = await page.request.post("/api/shop-orders", { data: { items: [{ id: coin.id, variant: "ทองคำ", qty: 1 }], customer: { name: "x", phone: "1" } } })
+    expect(bad.status()).toBe(409)
+  })
+})
+
 test.describe("Admins tab in the Google Sheet", () => {
   test("an admin added in the sheet can sign in; disabled or removed ones cannot", async ({ page }) => {
     const { readFileSync, writeFileSync } = await import("fs")
