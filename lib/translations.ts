@@ -119,6 +119,10 @@ export const translations = {
           details: "ราชาแห่งความเหนียวและลื่น ทนแรงเสียดสีได้ดีเยี่ยม ไม่แตกหักง่ายเมื่อถูกกระแทกแรงๆ ผิวสัมผัสกึ่งเงาเหมือนพลาสติกวิศวกรรมในเครื่องจักร",
           bestFor: "เฟืองเกียร์, ข้อต่อที่ต้องขยับบ่อย, บูชรองล้อ, อุปกรณ์รับแรงกระแทกสูง",
         },
+        PLAMatte: {
+          details: "PLA ผิวด้านเนียนนุ่ม ไม่สะท้อนแสง เห็นเส้นชั้นพิมพ์น้อยกว่า PLA ปกติ สีพาสเทลละมุนตา พิมพ์ง่ายเหมือน PLA",
+          bestFor: "ของตกแต่งบ้าน, ของขวัญ, ฟิกเกอร์, โมเดลโชว์",
+        },
         TPU85A: {
           details: "ยาง TPU ที่นิ่มกว่ารุ่นปกติ (ความแข็ง Shore 85A) ยืด บีบ และงอได้มาก คืนรูปได้ดี จับแล้วนุ่มมือ พิมพ์ช้ากว่าวัสดุอื่น",
           bestFor: "ปลอกจับ, ยางรองกันลื่น, ซีลนิ่ม, ของเล่นบีบได้",
@@ -284,6 +288,10 @@ export const translations = {
         Nylon: {
           details: "The king of durability. Known for its incredible toughness and low-friction properties. It can withstand heavy impacts and repeated mechanical stress.",
           bestFor: "Gears, sliding bushings, snap-fit joints, and mechanical assemblies.",
+        },
+        PLAMatte: {
+          details: "PLA with a smooth matte finish: no shine, layer lines show less than on regular PLA, in soft pastel colours. Prints as easily as PLA.",
+          bestFor: "Home decor, gifts, figurines, display models.",
         },
         TPU85A: {
           details: "A softer TPU (Shore 85A) that stretches, squeezes and bends a lot and springs back. Soft to the touch; prints slower than other materials.",

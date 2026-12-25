@@ -167,6 +167,17 @@ test.describe("Special materials", () => {
     await page.getByTestId("material-PLA").click()
     await expect(page.getByRole("button", { name: "สีขาว", exact: true })).toBeVisible()
   })
+
+  test("TPU and PLA Matte offer only the colours the shop has", async ({ page }) => {
+    await page.goto("/upload")
+    await page.locator('input[type="file"]').setInputFiles(CUBE)
+    const row = page.getByText(/^สีหลัก/).locator("xpath=following-sibling::div[1]")
+    const names = async () => (await row.locator("button").evaluateAll(bs => bs.map(b => b.getAttribute("aria-label"))))
+    await page.getByTestId("material-TPU").click()
+    expect(await names()).toEqual(["สีขาว", "สีดำ", "สีเขียวนีออน", "สีเขียวมรกต", "สีชมพูอ่อน"])
+    await page.getByTestId("material-PLAMatte").click()
+    expect(await names()).toEqual(["สีขาว", "สีเหลือง", "สีส้ม", "สีชมพู", "สีฟ้า", "สีฟ้าอ่อน", "สีครีม"])
+  })
 })
 
 test.describe("Preview box", () => {
@@ -218,6 +229,7 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await page.getByRole("button", { name: /ถัดไป/ }).click()
     await expect(page.getByRole("heading", { name: "จัดส่ง & ยืนยัน" })).toBeVisible()
     await page.getByRole("button", { name: /ส่งไปรษณีย์/ }).click()
+    await expect(page.getByRole("button", { name: /ส่งไปรษณีย์/ })).toContainText("ฟรี (สั่งครบ ฿200)")
     const q = quoteFor({ material: "PETG", quantity: 2, rush: true, shipping: "postal" })
     await expect(page.getByText(baht(q.total))).toBeVisible()
     await page.getByRole("button", { name: /ย้อนกลับ/ }).click()
@@ -290,11 +302,12 @@ test.describe("Full order: upload → quote → checkout → success", () => {
     await expect(page.getByTestId("payment")).toBeVisible()
     await expect(page.getByText(`฿${q.total.toLocaleString(undefined, { minimumFractionDigits: 2 })}`).first()).toBeVisible()
     await expect(page.getByText("5981153600")).toBeVisible()
-    // paying through Shopee: Shopee charges its own delivery, so the shop's ฿45 is left out
+    // this order is over ฿200, so the parcel ships free; Shopee units are the order total
+    expect(q.freeShipping).toBe(true)
     await page.getByTestId("pay-shopee").click()
-    const units = Math.ceil((q.total - 45) / 59)
+    const units = Math.ceil((q.total - q.shipping) / 59)
     await expect(page.getByTestId("shopee-pay-units")).toHaveText(`${units} ชิ้น`)
-    await expect(page.getByTestId("shopee-pay-calc")).toContainText("ค่าส่ง ฿45.00")
+    await expect(page.getByTestId("shopee-pay-calc")).not.toContainText("− ค่าส่ง")
     await page.getByTestId("pay-promptpay").click()
     const confirm = page.getByRole("button", { name: "ยืนยันการชำระเงิน" })
     await expect(confirm).toBeDisabled()

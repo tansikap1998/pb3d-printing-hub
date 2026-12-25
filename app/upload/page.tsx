@@ -45,7 +45,7 @@ const T = {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const MATERIAL_DOTS: Record<string, string> = {
-  PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', TPU85A: '#f472b6', CarbonFiber: '#94a3b8',
+  PLA: '#3b82f6', PLAMatte: '#f9a8d4', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', TPU85A: '#f472b6', CarbonFiber: '#94a3b8',
   Nylon: '#f97316', PACF: '#64748b', PETGCF: '#a78bfa', PC: '#06b6d4',
 }
 const INFILL_LABELS: Record<number, string> = { 10: 'เบา', 15: 'มาตรฐาน ★', 20: 'มาตรฐาน', 25: 'แข็งแรง', 30: 'แข็งแรง', 50: 'แข็งแรงมาก', 80: 'แข็งมาก', 100: 'ตัน 100%' }
@@ -363,6 +363,8 @@ export default function WizardPage() {
       }
     } catch { return null }
   })()
+  // parcels ship free once the order (before shipping) reaches the shop's amount
+  const postalFree = !!estimate && cfg.shipping.freeOver > 0 && estimate.subtotal >= cfg.shipping.freeOver
 
   // Minimum job length (e.g. 1 hour): short orders get more pieces automatically
   const [minNotice, setMinNotice] = useState('')
@@ -1272,10 +1274,10 @@ export default function WizardPage() {
                     {(estimate ? estimate.quote.items : []).map(it => (
                       <div key={it.key} className="flex justify-between gap-2" title={detailText(it.detail, lang)}>
                         <span style={{ color: 'rgb(var(--background) / 0.55)' }}>{itemLabel(it, lang)}</span>
-                        <span className="font-semibold">฿{it.amount.toLocaleString()}</span>
+                        <span className="font-semibold" style={it.key === 'shipping' && it.amount === 0 ? { color: 'rgb(22 163 74)' } : undefined}>{it.key === 'shipping' && it.amount === 0 ? tr('ฟรี', 'Free') : `฿${it.amount.toLocaleString()}`}</span>
                       </div>
                     ))}
-                    {estimate && estimate.shippingCost === 0 && (
+                    {estimate && shipping === 'pickup' && (
                       <div className="flex justify-between"><span style={{ color: 'rgb(var(--background) / 0.55)' }}>{tr('จัดส่ง', 'Delivery')}</span><span className="font-semibold" style={{ color: 'rgb(22 163 74)' }}>{tr('ฟรี (รับเอง)', 'Free (pickup)')}</span></div>
                     )}
                     {estimate && (
@@ -1319,7 +1321,7 @@ export default function WizardPage() {
               <div className="grid grid-cols-2 gap-3">
                 {([
                   { id: 'pickup' as Shipping, Icon: Store,  label: tr('รับเอง', 'Pickup'),       sub: tr('ฟรี', 'Free'),   sc: T.green },
-                  { id: 'postal' as Shipping, Icon: Truck,  label: tr('ส่งไปรษณีย์', 'Post'), sub: `+฿${cfg.shipping.postal}`, sc: T.muted },
+                  { id: 'postal' as Shipping, Icon: Truck,  label: tr('ส่งไปรษณีย์', 'Post'), sub: postalFree ? tr(`ฟรี (สั่งครบ ฿${cfg.shipping.freeOver})`, `Free (order of ฿${cfg.shipping.freeOver}+)`) : `+฿${cfg.shipping.postal}${cfg.shipping.freeOver > 0 ? tr(` · ส่งฟรีเมื่อสั่งครบ ฿${cfg.shipping.freeOver}`, ` · free from ฿${cfg.shipping.freeOver}`) : ''}`, sc: postalFree ? T.green : T.muted },
                 ]).map(opt => {
                   const sel = shipping === opt.id
                   return (
@@ -1347,7 +1349,7 @@ export default function WizardPage() {
                 { l: 'Infill',      v: `${infill}%` },
                 { l: 'Layer',       v: `${layerHeight} mm` },
                 { l: tr('ขนาด', 'Size'),        v: `${customDims.x.toFixed(0)}×${customDims.y.toFixed(0)}×${customDims.z.toFixed(0)} mm` },
-                { l: tr('จัดส่ง', 'Delivery'),      v: shipping === 'pickup' ? tr('รับเอง (ฟรี)', 'Pickup (free)') : `${tr('ไปรษณีย์', 'Post')} (+฿${cfg.shipping.postal})` },
+                { l: tr('จัดส่ง', 'Delivery'),      v: shipping === 'pickup' ? tr('รับเอง (ฟรี)', 'Pickup (free)') : postalFree ? tr('ไปรษณีย์ (ส่งฟรี)', 'Post (free)') : `${tr('ไปรษณีย์', 'Post')} (+฿${cfg.shipping.postal})` },
                 ...(estimate ? estimate.quote.items.filter(it => it.key !== 'shipping').map(it => ({ l: itemLabel(it, lang), v: `฿${it.amount.toLocaleString()}` })) : []),
                 { l: tr('ราคารวม (ประมาณการ)', 'Total (estimate)'), v: estimate ? `฿${estimate.totalPrice.toLocaleString()}` : '—' },
                 { l: tr('คาดว่าได้รับ', 'Expected'), v: estimate ? displayDate(estimate.quote.expectedDate, lang) : '—' },

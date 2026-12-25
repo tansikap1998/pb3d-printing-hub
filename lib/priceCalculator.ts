@@ -1,7 +1,7 @@
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type Technology  = "FDM"
-export type FDMMaterial = "PLA" | "PETG" | "ABS" | "ASA" | "TPU" | "TPU85A" | "CarbonFiber" | "Nylon" | "PACF" | "PETGCF" | "PC"
+export type FDMMaterial = "PLA" | "PLAMatte" | "PETG" | "ABS" | "ASA" | "TPU" | "TPU85A" | "CarbonFiber" | "Nylon" | "PACF" | "PETGCF" | "PC"
 export type Material    = FDMMaterial
 export type InfillLevel = number  // options come from the quote settings (15, 30, 50, 100 by default)
 export type LayerHeight = 0.08 | 0.16 | 0.24 | 0.4
@@ -47,7 +47,7 @@ export interface EstimateResult {
 
 // ─── PLA / PETG: simple per-gram price ────────────────────────────────────────
 // tiered by the order's total grams: the first 250 g at 3 ฿/g, every gram above that at 1.5 ฿/g
-export const FLAT_RATE_MATERIALS: Material[] = ["PLA", "PETG"]
+export const FLAT_RATE_MATERIALS: Material[] = ["PLA", "PLAMatte", "PETG"]
 export const FLAT_RATE = { perG: 3, bulkPerG: 1.5, bulkFromG: 250 }
 /** price of one unit of the Shopee "3D print service" listing */
 export const SHOPEE_UNIT_PRICE = 59
@@ -86,6 +86,7 @@ export function shopeeUnitsFor(price: number): number {
 // g/cm³
 const DENSITY: Record<Material, number> = {
   PLA:         1.24,
+  PLAMatte:    1.24,
   PETG:        1.27,
   ABS:         1.04,
   ASA:         1.07,
@@ -101,6 +102,7 @@ const DENSITY: Record<Material, number> = {
 // THB per gram of filament
 const PRICE_PER_GRAM: Record<Material, number> = {
   PLA:         2.5,
+  PLAMatte:    2.5,
   PETG:        3.0,
   ABS:         3.0,
   ASA:         4.0,

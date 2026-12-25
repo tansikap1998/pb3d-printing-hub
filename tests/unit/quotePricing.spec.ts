@@ -4,7 +4,7 @@ import { DEFAULT_QUOTE_CONFIG as D, sanitizeQuoteConfig } from "../../lib/quoteC
 
 const NOW = new Date("2026-11-28T03:00:00Z") // 10:00 Bangkok
 // sanding / painting are off by default; switch them on to test the maths
-const ON = sanitizeQuoteConfig({ addons: { sanding: { enabled: true }, painting: { enabled: true } } })
+const ON = sanitizeQuoteConfig({ addons: { sanding: { enabled: true }, painting: { enabled: true } }, shipping: { freeOver: 0 } })
 const part = (o: Partial<{ weightG: number; printMin: number; quantity: number; colors: number }> = {}) =>
   ({ name: "a.stl", weightG: 100, printMin: 120, quantity: 1, colors: 1, ...o })
 const base = { material: "PLA" as const, sanding: false, painting: false, rush: false, shipping: "pickup" as const, now: NOW }
@@ -41,6 +41,22 @@ test("itemised: print + sanding + painting + multi-colour + rush + shipping", ()
   // rush: ready next day, + 2 days post
   expect(q.expectedDays).toBe(3)
   expect(q.expectedDate).toBe("2026-12-01")
+})
+
+test("parcels ship free once the order reaches ฿200 (before shipping)", () => {
+  const small = computeQuote({ ...base, shipping: "postal", parts: [part({ weightG: 50, printMin: 60 })] }, D)  // 50 g → ฿150
+  expect(small.subtotal).toBe(150)
+  expect(small.freeShipping).toBe(false)
+  expect(small.total).toBe(195)
+  const big = computeQuote({ ...base, shipping: "postal", parts: [part({ weightG: 70, printMin: 60 })] }, D)    // 70 g → ฿210
+  expect(big.subtotal).toBe(210)
+  expect(big.freeShipping).toBe(true)
+  expect(big.shipping).toBe(0)
+  expect(big.total).toBe(210)
+  expect(big.items.find(i => i.key === "shipping")).toMatchObject({ amount: 0, detail: "ส่งฟรี (สั่งครบ ฿200)" })
+  // pickup is free anyway; 0 turns the rule off
+  expect(computeQuote({ ...base, parts: [part({ weightG: 70 })] }, D).freeShipping).toBe(false)
+  expect(computeQuote({ ...base, shipping: "postal", parts: [part({ weightG: 70 })] }, sanitizeQuoteConfig({ shipping: { freeOver: 0 } })).shipping).toBe(45)
 })
 
 test("rush only for short jobs; normal lead time = review + print days + finishing + post", () => {

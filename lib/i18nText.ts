@@ -25,6 +25,7 @@ export const statusLabel = (s: string, lang: Language) =>
 const DETAIL_EN: [RegExp, string][] = [
   [/ของค่าพิมพ์/g, "of the print price"], [/ขั้นต่ำ/g, "min."], [/สีเพิ่ม (\d+) สี/g, "$1 extra colour(s)"],
   [/ชม\./g, "h"], [/ชิ้น/g, "pcs"], [/ของ/g, "of"], [/^พัสดุ$/, "Parcel"],
+  [/ส่งฟรี \(สั่งครบ (฿[\d,]+)\)/g, "free shipping (order of $1 or more)"],
   [/ร้านปรับเพิ่ม/g, "raised by the shop"], [/ร้านปรับลด/g, "lowered by the shop"],
 ]
 /** Translate a generated price-detail string; anything typed by the shop stays as written. */
@@ -53,6 +54,7 @@ const MATERIAL_DESC_EN: Record<string, string> = {
   PLA: "General use, decor, models, prototypes · easy to print, nice colours, not heat resistant",
   PETG: "Functional parts, impact resistant, handles moisture and heat better than PLA",
   TPU: "Flexible rubber: seals, bumpers, phone cases, straps",
+  PLAMatte: "Smooth matte PLA with no shine and soft pastel colours, layer lines barely show: decor, gifts, models",
   ABS: "Heat resistant, for cars or near heat",
   ASA: "Sun and UV resistant, does not fade or turn brittle, for outdoor and car parts",
   CarbonFiber: "Stiff and light with a nice matte black finish, for display pieces and stiff parts that don't need much heat resistance",
@@ -63,11 +65,13 @@ const MATERIAL_DESC_EN: Record<string, string> = {
   PC: "High heat and impact resistance, for engineering parts",
 }
 const MATERIAL_NAME_EN: Record<string, string> = {
-  TPU: "TPU (flexible)", TPU85A: "TPU 85A (extra soft)", PACF: "PA-CF (carbon nylon)",
+  PLAMatte: "PLA Matte", TPU: "TPU (flexible)", TPU85A: "TPU 85A (extra soft)", PACF: "PA-CF (carbon nylon)",
 }
 const COLOR_EN: Record<string, string> = {
   white: "White", black: "Black", grey: "Grey", red: "Red", blue: "Blue", green: "Green",
   yellow: "Yellow", orange: "Orange", purple: "Purple", silver: "Silver",
+  neongreen: "Neon green", emerald: "Emerald green", pink: "Pink", lightpink: "Light pink",
+  sky: "Sky blue", lightblue: "Light blue", cream: "Cream", clear: "Clear",
 }
 export function materialText(m: { id: string; name: string; desc: string }, lang: Language) {
   if (lang !== "EN") return { name: m.name, desc: m.desc }

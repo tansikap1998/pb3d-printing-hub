@@ -189,7 +189,7 @@ export default function Home() {
 
   // materials, names, rates and on/off come from the shop's quote settings (admin → ตั้งค่าราคาลูกค้า)
   const SHORT: Record<string, [string, string]> = {
-    PLA: ['มาตรฐาน · แม่นยำสูง', 'Standard · High Detail'], PETG: ['ทนทาน · กันน้ำ', 'Durable · Waterproof'],
+    PLA: ['มาตรฐาน · แม่นยำสูง', 'Standard · High Detail'], PLAMatte: ['ผิวด้าน · สีพาสเทล', 'Matte · Pastel colours'], PETG: ['ทนทาน · กันน้ำ', 'Durable · Waterproof'],
     ABS: ['ทนร้อน · เหนียว', 'Heat Resistant'], ASA: ['ทน UV · กลางแจ้ง', 'UV Resistant'], TPU: ['ยืดหยุ่น · นุ่ม', 'Flexible'],
     TPU85A: ['นิ่มพิเศษ · ยืดมาก', 'Extra soft · Stretchy'], CarbonFiber: ['แข็งแรง · น้ำหนักเบา', 'Strong · Lightweight'],
     Nylon: ['เหนียว · ทนสึก', 'Tough · Wear resistant'], PACF: ['แข็งแรงที่สุด · ทนร้อน', 'Strongest · Heat resistant'],

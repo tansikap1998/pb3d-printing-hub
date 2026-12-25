@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 
 const MATERIAL_COLORS: Record<string, string> = {
-  PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b',
+  PLA: '#3b82f6', PLAMatte: '#f9a8d4', PETG: '#8b5cf6', ABS: '#f59e0b',
   ASA: '#10b981', TPU: '#ec4899', TPU85A: '#f472b6', CarbonFiber: '#94a3b8', Nylon: '#f97316',
   PACF: '#64748b', PETGCF: '#a78bfa', PC: '#06b6d4',
 }
