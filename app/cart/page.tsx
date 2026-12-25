@@ -9,6 +9,8 @@ import { useLang, LangToggle } from "@/lib/i18n"
 import { useCart, lineKey } from "@/lib/cart"
 import { DEFAULT_QUOTE_CONFIG, webPrice, type QuoteConfig } from "@/lib/quoteConfig"
 import type { ShopeeProduct } from "@/lib/shopee"
+import CouponBox, { type AppliedDiscount } from "@/components/CouponBox"
+import PromoBanner from "@/components/PromoBanner"
 
 /** Cart + checkout for ready-made products. The server works out the prices again. */
 export default function CartPage() {
@@ -22,6 +24,7 @@ export default function CartPage() {
   const [notes, setNotes] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [coupon, setCoupon] = useState<AppliedDiscount | null>(null)
 
   useEffect(() => {
     fetch("/api/shopee-products").then(r => (r.ok ? r.json() : { products: [] })).then(d => setProducts(d.products || [])).catch(() => setProducts([]))
@@ -38,7 +41,9 @@ export default function CartPage() {
   const subtotal = rows.reduce((s, r) => s + (r.unit ?? 0) * r.qty, 0)
   const free = shipping === "postal" && cfg.shipping.freeOver > 0 && subtotal >= cfg.shipping.freeOver
   const shipCost = shipping === "postal" && !free ? cfg.shipping.postal : 0
-  const total = subtotal + shipCost
+  const discount = coupon?.discount ?? 0
+  const total = subtotal - discount + shipCost
+  const couponPayload = { items: rows.map(r => ({ id: r.id, variant: r.variant, qty: r.qty })) }
   const valid = rows.length > 0 && !missing.length && customer.name.trim() && customer.phone.trim() && (shipping === "pickup" || customer.address.trim())
 
   const submit = async (e: React.FormEvent) => {
@@ -48,7 +53,7 @@ export default function CartPage() {
     try {
       const r = await fetch("/api/shop-orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: rows.map(r => ({ id: r.id, variant: r.variant, qty: r.qty, note: r.note })), customer, shippingMethod: shipping, notes }),
+        body: JSON.stringify({ items: rows.map(r => ({ id: r.id, variant: r.variant, qty: r.qty, note: r.note })), customer, shippingMethod: shipping, notes, coupon: coupon?.code }),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
@@ -69,6 +74,7 @@ export default function CartPage() {
       </nav>
       <main className="max-w-5xl mx-auto px-5 pt-10">
         <h1 className="font-semibold tracking-tight text-3xl mb-2 flex items-center gap-3"><ShoppingCart size={26} />{tr("ตะกร้าสินค้า", "Your cart")}</h1>
+        <PromoBanner className="mb-6" />
         <p className="text-base text-foreground/50 mb-8">{tr("สินค้าพร้อมขาย ร้านพิมพ์ให้หลังได้รับเงิน", "Ready-made products, printed for you once the payment is in")}</p>
 
         {rows.length === 0 ? (
@@ -148,8 +154,10 @@ export default function CartPage() {
             <aside className="lg:sticky lg:top-6 h-fit rounded-3xl bg-foreground text-background p-6 space-y-3" data-testid="cart-summary">
               <p className="text-sm text-background/50">{tr("สรุปยอด", "Summary")}</p>
               <div className="flex justify-between text-base"><span className="text-background/60">{tr("สินค้า", "Products")}</span><span>฿{subtotal.toLocaleString()}</span></div>
+              {discount > 0 && <div className="flex justify-between text-base text-emerald-600" data-testid="cart-discount"><span>{tr("ส่วนลด", "Discount")} {coupon?.code}</span><span>−฿{discount.toLocaleString()}</span></div>}
               <div className="flex justify-between text-base"><span className="text-background/60">{tr("ค่าจัดส่ง", "Shipping")}</span>
                 <span className={shipCost === 0 ? "text-emerald-600" : ""}>{shipCost === 0 ? tr("ฟรี", "Free") : `฿${shipCost}`}</span></div>
+              <div className="pt-1"><CouponBox kind="shop" dark payload={couponPayload} onChange={setCoupon} /></div>
               <div className="flex justify-between text-2xl font-semibold pt-2 border-t border-background/10"><span>{tr("รวม", "Total")}</span><span data-testid="cart-total">฿{total.toLocaleString()}</span></div>
               <p className="text-sm text-background/50">{tr("ชำระผ่าน PromptPay / โอนเงิน แล้วแนบสลิปในหน้าถัดไป", "Pay by PromptPay / bank transfer and attach the slip on the next page")}</p>
               {error && <p role="alert" className="text-sm text-red-500">{error}</p>}

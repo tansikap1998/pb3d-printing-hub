@@ -8,7 +8,7 @@ import { statusLabel, itemLabel, displayDate } from "./i18nText"
 // that owns the sheet (MailApp). A failed e-mail never fails the request.
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!))
-const baht = (n: unknown) => `฿${Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
+const baht = (n: unknown) => `${Number(n) < 0 ? "−" : ""}฿${Math.abs(Number(n || 0)).toLocaleString("en-US", { maximumFractionDigits: 2 })}`
 export const orderNo = (id: string) => id.split("-")[0].toUpperCase()
 
 export async function sendMail(to: string | undefined | null, subject: string, html: string, attachmentIds?: string[]) {

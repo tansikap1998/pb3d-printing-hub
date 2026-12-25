@@ -9,7 +9,7 @@ import { MAX_SLIP_BYTES, SLIP_TYPES, validateSlip, STATUS_LABELS, TIMELINE, type
 import { DEFAULT_QUOTE_CONFIG, type QuoteConfig } from '@/lib/quoteConfig'
 import { useLang, LangToggle, statusLabel, itemLabel, displayDate, storedText } from '@/lib/i18n'
 
-const baht = (n: unknown) => `฿${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const baht = (n: unknown) => `${Number(n) < 0 ? '−' : ''}฿${Math.abs(Number(n || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 /** Order status page: progress, the confirmed quote, and payment once the shop has confirmed the price. */
 export default function CheckoutPage({ params }: { params: { id: string } }) {

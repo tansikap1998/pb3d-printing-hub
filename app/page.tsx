@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { translations, Language } from '@/lib/translations'
 import { motion, AnimatePresence } from 'framer-motion'
 import ShopeeProducts from '@/components/ShopeeProducts'
+import PromoBanner from '@/components/PromoBanner'
 import { ArrowRight, Globe, Menu, X, Star, Zap, Shield, Clock, Package, ExternalLink } from 'lucide-react'
 
 // Particle Background
@@ -399,6 +400,7 @@ export default function Home() {
           </div>
           
           <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
+            <PromoBanner className="mb-8 max-w-3xl" />
             {/* Status Badge */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
