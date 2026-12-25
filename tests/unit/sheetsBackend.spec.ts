@@ -167,6 +167,24 @@ test("real Apps Script mode: sends secret + action, follows redirect, surfaces e
     await expect(rpc("ping", {}, { fetchImpl: hang, timeoutMs: 50 })).rejects.toThrow("timeout")
   }))
 
+test("uses whichever known deployment accepts the secret, and stays with it", env(
+  { GOOGLE_SHEETS_WEBHOOK_SECRET: "old-secret" },
+  async () => {
+    const { DEFAULT_WEBHOOK_URL, PB3DHUB_WEBHOOK_URL, currentWebhookUrl } = await import("../../lib/sheetsDb")
+    const tried: string[] = []
+    const onlyOld = (async (url: any) => { tried.push(String(url)); return new Response(String(url) === DEFAULT_WEBHOOK_URL ? '{"ok":true}' : '{"ok":false,"error":"unauthorized"}') }) as typeof fetch
+    expect(await rpc("ping", {}, { fetchImpl: onlyOld })).toEqual({ ok: true })
+    expect(tried).toContain(PB3DHUB_WEBHOOK_URL)
+    expect(tried[tried.length - 1]).toBe(DEFAULT_WEBHOOK_URL)
+    expect(currentWebhookUrl()).toBe(DEFAULT_WEBHOOK_URL)
+    tried.length = 0
+    await rpc("ping", {}, { fetchImpl: onlyOld })
+    expect(tried).toEqual([DEFAULT_WEBHOOK_URL]) // straight to the one that works
+    // no deployment accepts it: the error says so
+    const none = (async () => new Response('{"ok":false,"error":"unauthorized"}')) as typeof fetch
+    await expect(rpc("ping", {}, { fetchImpl: none })).rejects.toThrow("unauthorized")
+  }))
+
 test("Bangkok timestamps", () => {
   expect(nowBangkok(new Date("2026-11-12T07:03:09Z"))).toBe("2026-11-12T14:03:09+07:00")
   expect(nowBangkok(new Date("2026-11-12T20:30:00Z"))).toBe("2026-11-13T03:30:00+07:00")
