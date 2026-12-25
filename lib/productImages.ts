@@ -1,0 +1,41 @@
+// Product photos from the shop's Google Drive folder, resized and served from public/products/<Shopee item id>.webp.
+// A product with no picture of its own set in the admin page shows this one.
+const BUNDLED = new Set([
+  "24343111077",
+  "24538307308",
+  "24838294654",
+  "25647322613",
+  "26075279779",
+  "26125184759",
+  "26692564216",
+  "26992447669",
+  "27469751405",
+  "27713834973",
+  "28242549586",
+  "28860588139",
+  "28980706569",
+  "29013844498",
+  "29113845825",
+  "29630823420",
+  "40010567467",
+  "40372820608",
+  "40772804470",
+  "40903099858",
+  "40953110148",
+  "41253110593",
+  "41922815107",
+  "42122808628",
+  "42322813068",
+  "42503099401",
+  "42672804199",
+  "43172815473",
+  "43522415137",
+  "43710540247",
+  "43822808427",
+  "52815073275",
+  "55416099083",
+  "56517460620",
+])
+
+export const bundledImageFor = (itemId: string | null): string | null =>
+  itemId && BUNDLED.has(itemId) ? `/products/${itemId}.webp` : null

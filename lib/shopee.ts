@@ -91,6 +91,7 @@ function cleanText(v: unknown, max: number): string | null {
 function cleanImageUrl(v: unknown): string | null {
   const t = cleanText(v, 2000)
   if (!t) return null
+  if (/^\/products\/[\w-]+\.webp$/.test(t)) return t // a photo bundled with the site
   try {
     const u = new URL(t)
     return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : null

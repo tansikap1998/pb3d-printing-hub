@@ -551,8 +551,17 @@ test.describe("Shopee export import with options", () => {
     const coin = all.find((p: any) => p.name.includes("ซากุระ"))
     expect(coin).toMatchObject({ price: 129, url: "https://shopee.co.th/product/9883965/56422907355" })
     expect(coin.variants).toEqual([{ n: "สีชมพู", p: 129 }, { n: "สีชมพู + พวงกุญแจ", p: 169 }])
+    // the shop's own photo (bundled with the site) shows when no picture was set
+    const clip = all.find((p: any) => p.name.includes("คลิปหนีบ"))
+    expect(clip.imageUrl).toBe("/products/43522415137.webp")
+    expect(coin.imageUrl).toBeNull()
+    expect((await page.request.get(clip.imageUrl)).headers()["content-type"]).toContain("image/webp")
+    // saving the product in the admin form keeps that photo
+    const save = await page.request.patch(`/api/shopee-products/${clip.id}`, { data: { imageUrl: clip.imageUrl } })
+    expect(save.ok()).toBe(true)
 
     await page.goto("/")
+    await expect(page.getByTestId("shopee-product-card").filter({ hasText: "คลิปหนีบ" }).locator('img[src="/products/43522415137.webp"]')).toBeVisible()
     const card = page.getByTestId("shopee-product-card").filter({ hasText: "ซากุระ" })
     await expect(card.getByTestId("product-price")).toContainText("฿122")              // 129 − 5% → 122
     await card.getByTestId("product-variant").selectOption("สีชมพู + พวงกุญแจ")
