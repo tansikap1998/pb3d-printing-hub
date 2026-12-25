@@ -121,6 +121,8 @@ export default function QuoteSettings() {
           <Field label="ขั้นต่ำต่อออเดอร์ (฿)"><Num value={cfg.minOrder} testId="qs-min-order" onChange={v => up(c => { c.minOrder = v; return c })} /></Field>
           <Field label="งานขั้นต่ำ (ชม. พิมพ์)" hint="สั้นกว่านี้ระบบเพิ่มจำนวนชิ้นให้ · 0 = ปิด"><Num value={cfg.minPrintHours} testId="qs-min-hours" onChange={v => up(c => { c.minPrintHours = v; return c })} /></Field>
           <Field label="ค่าส่งพัสดุ (฿)"><Num value={cfg.shipping.postal} onChange={v => up(c => { c.shipping.postal = v; return c })} /></Field>
+          <Field label="ขายสินค้าพร้อมขายบนเว็บ"><Toggle on={cfg.shop.enabled} onChange={v => up(c => { c.shop.enabled = v; return c })} label="เปิดตะกร้าสินค้า" testId="qs-shop-enabled" /></Field>
+          <Field label="ขายสินค้าพร้อมขายบนเว็บ: ลดจาก Shopee (%)" hint="ราคาเว็บ = ราคา Shopee − % นี้ · 0 = เท่ากัน"><Num value={cfg.shop.webDiscountPct} testId="qs-web-discount" onChange={v => up(c => { c.shop.webDiscountPct = v; return c })} /></Field>
           <Field label="ส่งฟรีเมื่อสั่งครบ (฿)" hint="0 = ไม่มีส่งฟรี"><Num value={cfg.shipping.freeOver} testId="qs-free-over" onChange={v => up(c => { c.shipping.freeOver = v; return c })} /></Field>
           <Field label="ตัวเลือก infill (%)" hint="คั่นด้วยจุลภาค"><input className={inputCls} value={infillText} data-testid="qs-infill" onChange={e => { setInfillText(e.target.value); setMsg(null) }} /></Field>
           <Field label="infill ตั้งต้น (%)"><Num value={cfg.defaultInfill} onChange={v => up(c => { c.defaultInfill = v; return c })} /></Field>

@@ -1,8 +1,9 @@
 "use client"
 import { useCallback, useEffect, useState } from "react"
 import {
-  Plus, Trash2, Pencil, ExternalLink, Eye, EyeOff, Loader2, AlertCircle, Link2, X, Save, Package,
+  Plus, Trash2, Pencil, ExternalLink, Eye, EyeOff, Loader2, AlertCircle, Link2, X, Save, Package, Search,
 } from "lucide-react"
+import { matchesSearch } from "@/lib/search"
 import {
   guessNameFromUrl, normalizeShopeeUrl, parseShopeeIds, isSellerCentreUrl, SELLER_CENTRE_ERROR, type ShopeeProduct,
 } from "@/lib/shopee"
@@ -18,6 +19,7 @@ const inputCls =
 
 export default function ShopeeAdmin({ draft, onDraftUsed }: { draft?: ShopeeDraft | null; onDraftUsed?: () => void } = {}) {
   const [products, setProducts] = useState<ShopeeProduct[]>([])
+  const [q, setQ] = useState("")
   const [storage, setStorage] = useState<string>("")
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState<Form>(EMPTY)
@@ -119,6 +121,8 @@ export default function ShopeeAdmin({ draft, onDraftUsed }: { draft?: ShopeeDraf
     await load(); setBusyId(null)
   }
 
+  const shown = products.filter(p => matchesSearch(q, [p.name, p.description, p.price, p.price !== null ? `฿${p.price}` : ""]))
+
   return (
     <div className="space-y-6">
       <div>
@@ -205,6 +209,14 @@ export default function ShopeeAdmin({ draft, onDraftUsed }: { draft?: ShopeeDraf
       </form>
 
       {/* List */}
+      {products.length > 0 && (
+        <div className="relative">
+          <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/35" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} data-testid="shopee-admin-search" aria-label="ค้นหาสินค้า"
+            placeholder={`ค้นหาสินค้าใน ${products.length} รายการ (ชื่อ ราคา รายละเอียด)`}
+            className="w-full bg-foreground/[0.04] border border-foreground/10 rounded-xl pl-10 pr-4 py-3 text-sm outline-none focus:border-blue-400/40" />
+        </div>
+      )}
       <div className="space-y-2.5" data-testid="shopee-admin-list">
         {loading ? (
           <div className="py-16 flex justify-center"><Loader2 size={20} className="animate-spin text-foreground/30" /></div>
@@ -213,7 +225,9 @@ export default function ShopeeAdmin({ draft, onDraftUsed }: { draft?: ShopeeDraf
             <Package size={36} className="text-foreground/10 mb-3" />
             <p className="text-foreground/25 text-sm">ยังไม่มีสินค้า — วางลิงก์ Shopee ด้านบนเพื่อเริ่ม</p>
           </div>
-        ) : products.map(p => (
+        ) : shown.length === 0 ? (
+          <p className="text-sm text-foreground/45 text-center py-10">ไม่พบสินค้าที่ตรงกับ “{q.trim()}”</p>
+        ) : shown.map(p => (
           <div key={p.id} data-testid="shopee-admin-row"
             className={`flex items-center gap-4 p-4 border rounded-2xl ${p.active ? "border-foreground/8 bg-foreground/[0.02]" : "border-foreground/5 bg-foreground/[0.01] opacity-50"}`}>
             <div className="w-14 h-14 rounded-xl bg-foreground/5 overflow-hidden shrink-0 flex items-center justify-center">

@@ -274,7 +274,7 @@ export default function CheckoutPage({ params }: { params: { id: string } }) {
                 className={`flex items-center gap-2 px-5 py-3 rounded-2xl border text-base font-medium ${method === 'promptpay' ? 'bg-foreground text-background border-foreground' : 'border-foreground/15 text-foreground/60'}`}>
                 <QrCode size={15} />{tr('PromptPay / โอนเงิน', 'PromptPay / bank transfer')}
               </button>
-              {cfg.payment.shopeeEnabled && (
+              {cfg.payment.shopeeEnabled && order.technology !== 'SHOP' && (
                 <button role="tab" aria-selected={method === 'shopee'} onClick={() => setMethod('shopee')} data-testid="pay-shopee"
                   className={`flex items-center gap-2 px-5 py-3 rounded-2xl border text-base font-medium ${method === 'shopee' ? 'bg-orange-500 text-white border-orange-500' : 'border-foreground/15 text-foreground/60'}`}>
                   <ShoppingBag size={15} />{tr('สั่งผ่าน Shopee', 'Pay via Shopee')}
