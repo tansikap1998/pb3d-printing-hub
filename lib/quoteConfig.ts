@@ -16,6 +16,8 @@ export interface MaterialCfg {
   bulkFromG: number
   /** ฿ per hour of printing (0 = priced by weight only) */
   machinePerHour: number
+  /** colour ids this material comes in ([] = every colour the shop has on) */
+  colors: string[]
 }
 
 export interface ColorCfg { id: string; name: string; hex: string; enabled: boolean }
@@ -65,17 +67,28 @@ export interface QuoteConfig {
 export const DEFAULT_QUOTE_CONFIG: QuoteConfig = {
   materials: [
     { id: "PLA", name: "PLA", desc: "ใช้งานทั่วไป ของตกแต่ง โมเดล ต้นแบบ · พิมพ์ง่าย สีสวย ไม่ทนร้อน", enabled: true,
-      perG: 3, bulkPerG: 1.5, bulkFromG: 250, machinePerHour: 0 },
+      perG: 3, bulkPerG: 1.5, bulkFromG: 250, machinePerHour: 0, colors: [] },
     { id: "PETG", name: "PETG", desc: "ชิ้นส่วนใช้งานจริง ทนแรงกระแทก ทนความชื้นและความร้อนกว่า PLA", enabled: true,
-      perG: 3, bulkPerG: 1.5, bulkFromG: 250, machinePerHour: 0 },
+      perG: 3, bulkPerG: 1.5, bulkFromG: 250, machinePerHour: 0, colors: [] },
     { id: "TPU", name: "TPU (ยืดหยุ่น)", desc: "ยางยืดหยุ่น ซีล กันกระแทก เคสมือถือ สายรัด", enabled: true,
-      perG: 3.6, bulkPerG: 3.6, bulkFromG: 0, machinePerHour: 40.5 },
+      perG: 3.6, bulkPerG: 3.6, bulkFromG: 0, machinePerHour: 40.5, colors: [] },
+    // ── special materials ──
+    { id: "TPU85A", name: "TPU 85A (นิ่มพิเศษ)", desc: "ยางนิ่มกว่า TPU ปกติ ยืดและงอได้มาก เช่น ปลอกจับ ซีล ยางรอง ของเล่นนิ่ม · พิมพ์ช้ากว่า", enabled: true,
+      perG: 4.5, bulkPerG: 4.5, bulkFromG: 0, machinePerHour: 40.5, colors: [] },
+    { id: "ASA", name: "ASA", desc: "ทนแดดและ UV ไม่ซีดไม่กรอบ สำหรับงานกลางแจ้ง ชิ้นส่วนรถ", enabled: true,
+      perG: 3.6, bulkPerG: 3.6, bulkFromG: 0, machinePerHour: 40.5, colors: ["black", "blue"] },
+    { id: "Nylon", name: "PA (Nylon)", desc: "เหนียว ทนสึก ลื่น สำหรับเฟือง บูช ข้อต่อที่ขยับบ่อย", enabled: true,
+      perG: 5, bulkPerG: 5, bulkFromG: 0, machinePerHour: 40.5, colors: [] },
+    { id: "PACF", name: "PA-CF (ไนลอนผสมคาร์บอน)", desc: "แข็งแรงที่สุด ทนร้อน ไม่บิด ผิวดำด้าน สำหรับชิ้นส่วนรับแรง ขายึด อะไหล่", enabled: true,
+      perG: 6, bulkPerG: 6, bulkFromG: 0, machinePerHour: 40.5, colors: ["black"] },   // filament ฿4,500/kg + failed prints
+    { id: "CarbonFiber", name: "Carbon Fiber (PLA-CF)", desc: "แข็ง เบา ผิวดำด้านสวย สำหรับงานโชว์และชิ้นส่วนที่ต้องแข็ง ไม่ต้องทนร้อนมาก", enabled: true,
+      perG: 4.5, bulkPerG: 4.5, bulkFromG: 0, machinePerHour: 40.5, colors: ["black"] },
+    { id: "PETGCF", name: "PETG-CF", desc: "แข็งกว่า PETG ทนความชื้น ผิวด้าน สำหรับชิ้นส่วนใช้งานจริง", enabled: false,
+      perG: 4.5, bulkPerG: 4.5, bulkFromG: 0, machinePerHour: 40.5, colors: ["black"] },
+    { id: "PC", name: "PC (Polycarbonate)", desc: "ทนร้อนสูงและทนแรงกระแทกมาก สำหรับงานวิศวกรรม", enabled: false,
+      perG: 5, bulkPerG: 5, bulkFromG: 0, machinePerHour: 40.5, colors: [] },
     { id: "ABS", name: "ABS", desc: "ทนร้อน ใช้ในรถหรือใกล้ความร้อน", enabled: false,
-      perG: 2.7, bulkPerG: 2.7, bulkFromG: 0, machinePerHour: 40.5 },
-    { id: "ASA", name: "ASA", desc: "ทนแดดและ UV สำหรับงานกลางแจ้ง", enabled: false,
-      perG: 3.6, bulkPerG: 3.6, bulkFromG: 0, machinePerHour: 40.5 },
-    { id: "CarbonFiber", name: "Carbon Fiber", desc: "แข็งแรงและเบา สำหรับชิ้นส่วนรับแรง", enabled: false,
-      perG: 7.2, bulkPerG: 7.2, bulkFromG: 0, machinePerHour: 40.5 },
+      perG: 2.7, bulkPerG: 2.7, bulkFromG: 0, machinePerHour: 40.5, colors: [] },
   ],
   colors: [
     { id: "white", name: "ขาว", hex: "#ffffff", enabled: true },
@@ -140,6 +153,7 @@ export function sanitizeQuoteConfig(input: unknown): QuoteConfig {
       id: dm.id, name: s(m.name, dm.name, 60), desc: s(m.desc, dm.desc), enabled: b(m.enabled, dm.enabled),
       perG: n(m.perG, dm.perG, 0, 1000), bulkPerG: n(m.bulkPerG, dm.bulkPerG, 0, 1000),
       bulkFromG: n(m.bulkFromG, dm.bulkFromG, 0, 1e6), machinePerHour: n(m.machinePerHour, dm.machinePerHour, 0, 10000),
+      colors: Array.isArray(m.colors) ? Array.from(new Set((m.colors as unknown[]).filter((x): x is string => typeof x === "string" && /^[\w-]{1,30}$/.test(x)))).slice(0, 40) : dm.colors,
     }
   })
   if (!materials.some(m => m.enabled)) materials[0].enabled = true
@@ -193,4 +207,12 @@ export function sanitizeQuoteConfig(input: unknown): QuoteConfig {
     },
     contact: { shopEmail, lineUrl: url(c.lineUrl, D.contact.lineUrl) },
   }
+}
+
+/** The shop's colours (turned on) that a material comes in; all of them when the material has no list. */
+export function colorsForMaterial(cfg: QuoteConfig, materialId: string): ColorCfg[] {
+  const on = cfg.colors.filter(c => c.enabled)
+  const allowed = cfg.materials.find(m => m.id === materialId)?.colors ?? []
+  const list = allowed.length ? on.filter(c => allowed.includes(c.id)) : on
+  return list.length ? list : on
 }

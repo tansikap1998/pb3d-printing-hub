@@ -18,7 +18,7 @@ import { useOrderStore } from '@/lib/store'
 import ShopeeOrderHint from '@/components/ShopeeOrderHint'
 import { useLang, LangToggle, itemLabel, detailText, materialText, colorName as colorNameT, cfgLabel, displayDate, warningText } from '@/lib/i18n'
 import { formatTimeFull, fitsInBuildVolume, BUILD_MAX, calculate } from '@/lib/priceCalculator'
-import { DEFAULT_QUOTE_CONFIG, type QuoteConfig } from '@/lib/quoteConfig'
+import { DEFAULT_QUOTE_CONFIG, colorsForMaterial, type QuoteConfig } from '@/lib/quoteConfig'
 import { computeQuote, thaiDate, quantitiesForMinimum, type Quote } from '@/lib/quotePricing'
 import type { Shipping, Material, InfillLevel, LayerHeight } from '@/lib/priceCalculator'
 import {
@@ -45,7 +45,8 @@ const T = {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const MATERIAL_DOTS: Record<string, string> = {
-  PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', CarbonFiber: '#94a3b8',
+  PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', TPU85A: '#f472b6', CarbonFiber: '#94a3b8',
+  Nylon: '#f97316', PACF: '#64748b', PETGCF: '#a78bfa', PC: '#06b6d4',
 }
 const INFILL_LABELS: Record<number, string> = { 10: 'เบา', 15: 'มาตรฐาน ★', 20: 'มาตรฐาน', 25: 'แข็งแรง', 30: 'แข็งแรง', 50: 'แข็งแรงมาก', 80: 'แข็งมาก', 100: 'ตัน 100%' }
 const INFILL_LABELS_EN: Record<number, string> = { 10: 'Light', 15: 'Standard ★', 20: 'Standard', 25: 'Strong', 30: 'Strong', 50: 'Very strong', 80: 'Very strong', 100: 'Solid 100%' }
@@ -258,10 +259,12 @@ export default function WizardPage() {
     fetch('/api/quote-config').then(r => r.ok ? r.json() : null).then(d => { if (d?.config) setCfg(d.config) }).catch(() => {})
   }, [])
   const materialOptions = cfg.materials.filter(m => m.enabled)
-  const colorOptions = cfg.colors.filter(c => c.enabled)
+  // colours the chosen material comes in (e.g. ASA: black and blue only)
+  const colorOptionsFor = (mat: string) => colorsForMaterial(cfg, mat)
 
   const [material,    setMaterial]    = useState<Material>('PLA')
   const [colorId,     setColorId]     = useState('white')
+  const colorOptions = colorOptionsFor(material)
   const [infill,      setInfill]      = useState<InfillLevel>(15)
   const [sanding,  setSanding]  = useState(false)
   const [painting, setPainting] = useState(false)
@@ -273,6 +276,15 @@ export default function WizardPage() {
     if (!infillTouched && cfg.infillOptions.includes(cfg.defaultInfill)) setInfill(cfg.defaultInfill)
     else if (!cfg.infillOptions.includes(infill)) setInfill(cfg.defaultInfill)
   }, [cfg]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a colour the new material does not come in is swapped for one it does
+  useEffect(() => {
+    const ok = colorOptions.map(c => c.id)
+    if (!ok.length) return
+    if (!ok.includes(colorId)) setColorId(ok[0])
+    setModels(prev => prev.some(m => m.colorIds?.some(c => !ok.includes(c)))
+      ? prev.map(m => { const keep = (m.colorIds ?? []).filter(c => ok.includes(c)); return { ...m, colorIds: keep.length ? keep : undefined } })
+      : prev)
+  }, [material, cfg]) // eslint-disable-line react-hooks/exhaustive-deps
   const colorHex = (id: string) => cfg.colors.find(c => c.id === id)?.hex ?? '#b0b4c0'
   const colorName = (id: string) => cfg.colors.find(c => c.id === id)?.name ?? id   // stored with the order (Thai)
   const colorLabel = (id: string) => { const c = cfg.colors.find(x => x.id === id); return c ? colorNameT(c, lang) : id }

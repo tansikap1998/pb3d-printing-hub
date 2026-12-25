@@ -99,6 +99,21 @@ export default function QuoteSettings() {
                 <Field label="เรทส่วนเกิน (฿/g)"><Num value={m.bulkPerG} onChange={v => up(c => { c.materials[i].bulkPerG = v; return c })} /></Field>
                 <Field label="ค่าเครื่อง (฿/ชม.)" hint="0 = คิดตามน้ำหนักอย่างเดียว"><Num value={m.machinePerHour} onChange={v => up(c => { c.materials[i].machinePerHour = v; return c })} /></Field>
               </div>
+              <div data-testid={`qs-material-colors-${m.id}`}>
+                <p className="text-xs text-foreground/50 mb-1.5">สีที่มีของวัสดุนี้ <span className="text-foreground/35">· ไม่เลือกเลย = ทุกสีที่เปิดขาย</span></p>
+                <div className="flex flex-wrap gap-1.5">
+                  {cfg.colors.filter(c => c.enabled).map(c => {
+                    const on = m.colors.includes(c.id)
+                    return (
+                      <button key={c.id} type="button" aria-pressed={on} data-testid={`qs-material-color-${m.id}-${c.id}`}
+                        onClick={() => up(x => { const cur = x.materials[i].colors; x.materials[i].colors = on ? cur.filter(id => id !== c.id) : [...cur, c.id]; return x })}
+                        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs ${on ? 'border-blue-400 bg-blue-400/10 text-foreground' : 'border-foreground/10 text-foreground/50'}`}>
+                        <span className="w-3 h-3 rounded-full border border-foreground/20" style={{ background: c.hex }} />{c.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
           ))}
         </div>

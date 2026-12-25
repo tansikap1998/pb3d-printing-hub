@@ -54,10 +54,17 @@ const MATERIAL_DESC_EN: Record<string, string> = {
   PETG: "Functional parts, impact resistant, handles moisture and heat better than PLA",
   TPU: "Flexible rubber: seals, bumpers, phone cases, straps",
   ABS: "Heat resistant, for cars or near heat",
-  ASA: "Sun and UV resistant, for outdoor use",
-  CarbonFiber: "Strong and light, for load-bearing parts",
+  ASA: "Sun and UV resistant, does not fade or turn brittle, for outdoor and car parts",
+  CarbonFiber: "Stiff and light with a nice matte black finish, for display pieces and stiff parts that don't need much heat resistance",
+  TPU85A: "Softer than regular TPU, stretches and bends a lot: grips, seals, rubber feet, soft toys · prints slower",
+  Nylon: "Tough, wear resistant and slippery, for gears, bushings and moving joints",
+  PACF: "The strongest: heat resistant, does not warp, matte black, for load-bearing brackets and spare parts",
+  PETGCF: "Stiffer than PETG, moisture resistant, matte, for functional parts",
+  PC: "High heat and impact resistance, for engineering parts",
 }
-const MATERIAL_NAME_EN: Record<string, string> = { TPU: "TPU (flexible)" }
+const MATERIAL_NAME_EN: Record<string, string> = {
+  TPU: "TPU (flexible)", TPU85A: "TPU 85A (extra soft)", PACF: "PA-CF (carbon nylon)",
+}
 const COLOR_EN: Record<string, string> = {
   white: "White", black: "Black", grey: "Grey", red: "Red", blue: "Blue", green: "Green",
   yellow: "Yellow", orange: "Orange", purple: "Purple", silver: "Silver",

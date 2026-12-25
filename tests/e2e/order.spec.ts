@@ -149,6 +149,26 @@ test.describe("Upload / configure", () => {
   })
 })
 
+test.describe("Special materials", () => {
+  test("ASA, PA, PA-CF, carbon fibre and TPU 85A are on sale; ASA only in black and blue", async ({ page }) => {
+    await page.goto("/upload")
+    await page.locator('input[type="file"]').setInputFiles(CUBE)
+    for (const id of ["ASA", "Nylon", "PACF", "CarbonFiber", "TPU85A"]) await expect(page.getByTestId(`material-${id}`)).toBeVisible()
+    await expect(page.getByTestId("material-PC")).toHaveCount(0)       // suggested, off until the shop turns it on
+    await page.getByRole("button", { name: "สีขาว", exact: true }).click()
+    await page.getByTestId("material-ASA").click()
+    // the main colour row now only offers black and blue, and white was swapped for black
+    await expect(page.getByRole("button", { name: "สีขาว", exact: true })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "สีดำ", exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "สีน้ำเงิน", exact: true })).toBeVisible()
+    await expect(page.getByText(/^สีหลัก/)).toContainText("ดำ")
+    await page.getByTestId("material-PACF").click()
+    await expect(page.getByRole("button", { name: "สีน้ำเงิน", exact: true })).toHaveCount(0)
+    await page.getByTestId("material-PLA").click()
+    await expect(page.getByRole("button", { name: "สีขาว", exact: true })).toBeVisible()
+  })
+})
+
 test.describe("Preview box", () => {
   test("the preview box can be dragged taller, remembered, and reset with a double-click", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
