@@ -55,7 +55,7 @@ export default function HeroModel({ lang }: { lang: string }) {
   const [f, setF] = useState(FINISHES[0])
   const th = lang === "TH"
   return (
-    <div className="relative hidden lg:flex flex-col items-center h-[600px]" data-testid="hero-model">
+    <div className="relative flex flex-col items-center h-[380px] lg:h-[600px]" data-testid="hero-model">
       <div className="pointer-events-none absolute inset-x-10 top-10 bottom-24 rounded-full bg-[radial-gradient(circle,rgba(200,210,225,0.16),transparent_65%)]" />
       <div className="relative w-full flex-1 cursor-grab active:cursor-grabbing">
         <Canvas camera={{ position: [0, 0.7, 5.8], fov: 36 }} dpr={[1, 2]} shadows gl={{ antialias: true, alpha: true }}>
@@ -69,16 +69,14 @@ export default function HeroModel({ lang }: { lang: string }) {
             minPolarAngle={Math.PI / 3} maxPolarAngle={Math.PI / 1.9} />
         </Canvas>
       </div>
-      <div className="relative z-10 flex flex-wrap justify-center gap-2" role="radiogroup" aria-label={th ? "เลือกวัสดุ" : "Pick a finish"}>
+      <div className="relative z-10 flex items-center gap-3" role="radiogroup" aria-label={th ? "เลือกวัสดุ" : "Pick a finish"}>
         {FINISHES.map(x => (
-          <button key={x.id} type="button" role="radio" aria-checked={f.id === x.id} onClick={() => setF(x)}
-            className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm backdrop-blur-xl transition-colors ${f.id === x.id ? "border-foreground/60 bg-foreground/10" : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground"}`}>
-            <span className="w-3.5 h-3.5 rounded-full border border-foreground/20" style={{ background: x.color }} />
-            {th ? x.th : x.en}
-          </button>
+          <button key={x.id} type="button" role="radio" aria-checked={f.id === x.id} aria-label={th ? x.th : x.en} title={th ? x.th : x.en} onClick={() => setF(x)}
+            className={`w-5 h-5 rounded-full border transition-transform ${f.id === x.id ? "ring-2 ring-foreground/50 ring-offset-2 ring-offset-background scale-110" : "border-foreground/20 hover:scale-110"}`}
+            style={{ background: x.color }} />
         ))}
+        <span className="ml-2 text-sm text-muted-foreground min-w-[5.5rem]">{th ? f.th : f.en}</span>
       </div>
-      <p className="relative z-10 mt-3 text-xs text-muted-foreground">{th ? "ลากเพื่อหมุน · ตัวอย่างงานพิมพ์ 3D" : "Drag to spin · a 3D print preview"}</p>
     </div>
   )
 }

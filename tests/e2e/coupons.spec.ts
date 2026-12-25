@@ -29,7 +29,7 @@ test("promotion banner, sign-in by e-mail code, 25% off capped at ฿100, IKEA b
   const banner = page.getByTestId("promo-banner")
   await expect(banner).toContainText("NEWYEAR25")
   await expect(banner).toContainText("ลด 25% สูงสุด ฿100")
-  await expect(banner).toContainText("IKEA")
+  await expect(banner).toContainText("ยกเว้นบางรายการ") // the short strip on the home page
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   await banner.getByTestId("promo-copy").click()
   await expect(banner).toContainText("คัดลอกแล้ว")
@@ -38,6 +38,7 @@ test("promotion banner, sign-in by e-mail code, 25% off capped at ฿100, IKEA b
   await page.evaluate(([a, b]) => localStorage.setItem("pb3d_cart", JSON.stringify([
     { id: a, variant: "6 ช่อง", qty: 2, note: "" }, { id: b, variant: "36x56", qty: 1, note: "" }])), [coin.id, ikea.id])
   await page.goto("/cart")
+  await expect(page.getByTestId("promo-banner")).toContainText("IKEA") // the cart names what is left out
   const summary = page.getByTestId("cart-summary")
   await expect(summary.getByTestId("coupon-input")).toHaveValue("NEWYEAR25") // pasted from the banner
   await summary.getByTestId("coupon-apply").click()
