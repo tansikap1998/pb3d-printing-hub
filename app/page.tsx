@@ -1,6 +1,7 @@
 "use client" 
 
-import { useLang } from '@/lib/i18n'
+import { useLang, materialText } from '@/lib/i18n'
+import { DEFAULT_QUOTE_CONFIG } from '@/lib/quoteConfig'
 import ThemeToggle from '@/components/ThemeToggle'
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
@@ -186,26 +187,29 @@ export default function Home() {
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const MATERIALS = [
-    { id: 'PLA', name: 'PLA', desc: lang === 'TH' ? 'มาตรฐาน · แม่นยำสูง' : 'Standard · High Detail', price: '฿2.5/g', details: t.materials.items.PLA.details, bestFor: t.materials.items.PLA.bestFor },
-    { id: 'PETG', name: 'PETG', desc: lang === 'TH' ? 'ทนทาน · กันน้ำ' : 'Durable · Waterproof', price: '฿3/g', details: t.materials.items.PETG.details, bestFor: t.materials.items.PETG.bestFor },
-    { id: 'ABS', name: 'ABS', desc: lang === 'TH' ? 'ทนร้อน · เหนียว' : 'Heat Resistant', price: '฿3/g', details: t.materials.items.ABS.details, bestFor: t.materials.items.ABS.bestFor },
-    { id: 'ASA', name: 'ASA', desc: lang === 'TH' ? 'ทน UV · กลางแจ้ง' : 'UV Resistant', price: '฿4/g', details: t.materials.items.ASA.details, bestFor: t.materials.items.ASA.bestFor },
-    { id: 'TPU', name: 'TPU', desc: lang === 'TH' ? 'ยืดหยุ่น · นุ่ม' : 'Flexible', price: '฿4/g', details: t.materials.items.TPU.details, bestFor: t.materials.items.TPU.bestFor },
-    { id: 'CarbonFiber', name: 'Carbon Fiber', desc: lang === 'TH' ? 'แข็งแรง · น้ำหนักเบา' : 'Strong · Lightweight', price: '฿8/g', details: t.materials.items.CarbonFiber.details, bestFor: t.materials.items.CarbonFiber.bestFor },
-  ]
-
-  // rates and on/off come from the shop's quote settings (admin → ตั้งค่าราคาลูกค้า)
-  const [rates, setRates] = useState<{ id: string; enabled: boolean; perG: number }[] | null>(null)
+  // materials, names, rates and on/off come from the shop's quote settings (admin → ตั้งค่าราคาลูกค้า)
+  const SHORT: Record<string, [string, string]> = {
+    PLA: ['มาตรฐาน · แม่นยำสูง', 'Standard · High Detail'], PLAMatte: ['ผิวด้าน · สีพาสเทล', 'Matte · Pastel colours'], PETG: ['ทนทาน · กันน้ำ', 'Durable · Waterproof'],
+    ABS: ['ทนร้อน · เหนียว', 'Heat Resistant'], ASA: ['ทน UV · กลางแจ้ง', 'UV Resistant'], TPU: ['ยืดหยุ่น · นุ่ม', 'Flexible'],
+    TPU85A: ['นิ่มพิเศษ · ยืดมาก', 'Extra soft · Stretchy'], CarbonFiber: ['แข็งแรง · น้ำหนักเบา', 'Strong · Lightweight'],
+    Nylon: ['เหนียว · ทนสึก', 'Tough · Wear resistant'], PACF: ['แข็งแรงที่สุด · ทนร้อน', 'Strongest · Heat resistant'],
+    PETGCF: ['แข็ง · ทนความชื้น', 'Stiff · Moisture resistant'], PC: ['ทนร้อน · ทนกระแทก', 'Heat & impact resistant'],
+  }
+  const [cfgMaterials, setCfgMaterials] = useState<{ id: string; name: string; desc: string; enabled: boolean; perG: number }[] | null>(null)
   useEffect(() => {
-    fetch('/api/quote-config').then(r => r.ok ? r.json() : null).then(d => { if (d?.config) setRates(d.config.materials) }).catch(() => {})
+    fetch('/api/quote-config').then(r => r.ok ? r.json() : null).then(d => { if (d?.config) setCfgMaterials(d.config.materials) }).catch(() => {})
   }, [])
-  const SHOWN = MATERIALS
-    .filter(m => !rates || rates.find(r => r.id === m.id)?.enabled)
-    .map(m => {
-      const r = rates?.find(x => x.id === m.id)
-      return r ? { ...m, price: `${lang === 'TH' ? 'เริ่ม ' : 'from '}฿${r.perG}/g` } : m
-    })
+  const items = t.materials.items as Record<string, { details: string; bestFor: string }>
+  const SHOWN = (cfgMaterials ?? DEFAULT_QUOTE_CONFIG.materials).filter(m => m.enabled).map(m => {
+    const txt = materialText(m, lang)
+    return {
+      id: m.id, name: txt.name.replace(/\s*\(.*\)$/, ''),
+      desc: SHORT[m.id] ? SHORT[m.id][lang === 'TH' ? 0 : 1] : txt.desc,
+      price: `${lang === 'TH' ? 'เริ่ม ' : 'from '}฿${m.perG}/g`,
+      details: items[m.id]?.details ?? txt.desc, bestFor: items[m.id]?.bestFor ?? '',
+    }
+  })
+  const MATERIALS = SHOWN
   const selectedMaterial = SHOWN.find(m => m.id === selectedMat) || SHOWN[0] || MATERIALS[0]
 
   const showcaseImages = [

@@ -118,6 +118,26 @@ export const translations = {
         Nylon: {
           details: "ราชาแห่งความเหนียวและลื่น ทนแรงเสียดสีได้ดีเยี่ยม ไม่แตกหักง่ายเมื่อถูกกระแทกแรงๆ ผิวสัมผัสกึ่งเงาเหมือนพลาสติกวิศวกรรมในเครื่องจักร",
           bestFor: "เฟืองเกียร์, ข้อต่อที่ต้องขยับบ่อย, บูชรองล้อ, อุปกรณ์รับแรงกระแทกสูง",
+        },
+        PLAMatte: {
+          details: "PLA ผิวด้านเนียนนุ่ม ไม่สะท้อนแสง เห็นเส้นชั้นพิมพ์น้อยกว่า PLA ปกติ สีพาสเทลละมุนตา พิมพ์ง่ายเหมือน PLA",
+          bestFor: "ของตกแต่งบ้าน, ของขวัญ, ฟิกเกอร์, โมเดลโชว์",
+        },
+        TPU85A: {
+          details: "ยาง TPU ที่นิ่มกว่ารุ่นปกติ (ความแข็ง Shore 85A) ยืด บีบ และงอได้มาก คืนรูปได้ดี จับแล้วนุ่มมือ พิมพ์ช้ากว่าวัสดุอื่น",
+          bestFor: "ปลอกจับ, ยางรองกันลื่น, ซีลนิ่ม, ของเล่นบีบได้",
+        },
+        PACF: {
+          details: "ไนลอนผสมเส้นใยคาร์บอน แข็งแรงและแข็งตึงที่สุดในร้าน ทนร้อนสูง ไม่บิดงอ ผิวดำด้านสวย เหมาะกับชิ้นส่วนที่ต้องรับแรงจริง",
+          bestFor: "ขายึด, อะไหล่เครื่องจักร, ชิ้นส่วนโดรนและรถ, จิ๊กและฟิกซ์เจอร์",
+        },
+        PETGCF: {
+          details: "PETG ผสมเส้นใยคาร์บอน แข็งกว่า PETG ปกติ ทนความชื้น ผิวด้านไม่เห็นเส้นชั้นชัด",
+          bestFor: "ชิ้นส่วนใช้งานจริง, ขายึดกลางแจ้ง, กล่องอุปกรณ์",
+        },
+        PC: {
+          details: "โพลีคาร์บอเนต ทนร้อนสูงและทนแรงกระแทกมาก เป็นพลาสติกวิศวกรรมสำหรับงานหนัก",
+          bestFor: "ชิ้นส่วนใกล้ความร้อน, ฝาครอบ, อุปกรณ์รับแรงกระแทก",
         }
       }
     },
@@ -268,6 +288,26 @@ export const translations = {
         Nylon: {
           details: "The king of durability. Known for its incredible toughness and low-friction properties. It can withstand heavy impacts and repeated mechanical stress.",
           bestFor: "Gears, sliding bushings, snap-fit joints, and mechanical assemblies.",
+        },
+        PLAMatte: {
+          details: "PLA with a smooth matte finish: no shine, layer lines show less than on regular PLA, in soft pastel colours. Prints as easily as PLA.",
+          bestFor: "Home decor, gifts, figurines, display models.",
+        },
+        TPU85A: {
+          details: "A softer TPU (Shore 85A) that stretches, squeezes and bends a lot and springs back. Soft to the touch; prints slower than other materials.",
+          bestFor: "Grips, anti-slip feet, soft seals, squeezable toys.",
+        },
+        PACF: {
+          details: "Nylon filled with carbon fibre: the strongest and stiffest material we print. Heat resistant, does not warp, with a matte black finish for parts that carry real loads.",
+          bestFor: "Brackets, machine spare parts, drone and car parts, jigs and fixtures.",
+        },
+        PETGCF: {
+          details: "PETG filled with carbon fibre: stiffer than plain PETG, moisture resistant, with a matte finish that hides layer lines.",
+          bestFor: "Functional parts, outdoor brackets, enclosures.",
+        },
+        PC: {
+          details: "Polycarbonate: high heat resistance and very high impact strength, an engineering plastic for tough jobs.",
+          bestFor: "Parts near heat, covers, impact-resistant parts.",
         }
       }
     },

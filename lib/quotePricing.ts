@@ -32,6 +32,8 @@ export interface Quote {
   printPrice: number
   subtotal: number          // everything except shipping
   shipping: number
+  /** a parcel that ships free because the order reached cfg.shipping.freeOver */
+  freeShipping: boolean
   total: number
   totalWeightG: number
   totalPrintMin: number
@@ -115,8 +117,10 @@ export function computeQuote(req: QuoteRequest, cfg: QuoteConfig): Quote {
   }
 
   const subtotal = items.reduce((s, it) => s + it.amount, 0)
-  const shipping = req.shipping === "postal" ? cfg.shipping.postal : 0
+  const freeShipping = req.shipping === "postal" && cfg.shipping.freeOver > 0 && subtotal >= cfg.shipping.freeOver
+  const shipping = req.shipping === "postal" && !freeShipping ? cfg.shipping.postal : 0
   if (shipping) items.push({ key: "shipping", label: "ค่าจัดส่ง", detail: "พัสดุ", amount: shipping })
+  if (freeShipping) items.push({ key: "shipping", label: "ค่าจัดส่ง", detail: `ส่งฟรี (สั่งครบ ฿${cfg.shipping.freeOver.toLocaleString()})`, amount: 0 })
 
   const finishDays = Math.max(
     req.sanding && cfg.addons.sanding.enabled ? cfg.addons.sanding.extraDays : 0,
@@ -128,7 +132,7 @@ export function computeQuote(req: QuoteRequest, cfg: QuoteConfig): Quote {
   const expectedDays = workDays + (req.shipping === "postal" ? cfg.leadTime.postalDays : 0)
 
   return {
-    items, printPrice: pp.price, subtotal, shipping, total: subtotal + shipping,
+    items, printPrice: pp.price, subtotal, shipping, freeShipping, total: subtotal + shipping,
     totalWeightG, totalPrintMin, pieces, rushAvailable, rushApplied,
     expectedDays, expectedDate: addDaysBangkok(req.now ?? new Date(), expectedDays),
     shopeeUnits: Math.max(1, Math.ceil(subtotal / cfg.payment.shopeeUnitPrice)),

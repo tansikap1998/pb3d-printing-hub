@@ -18,7 +18,7 @@ import { useOrderStore } from '@/lib/store'
 import ShopeeOrderHint from '@/components/ShopeeOrderHint'
 import { useLang, LangToggle, itemLabel, detailText, materialText, colorName as colorNameT, cfgLabel, displayDate, warningText } from '@/lib/i18n'
 import { formatTimeFull, fitsInBuildVolume, BUILD_MAX, calculate } from '@/lib/priceCalculator'
-import { DEFAULT_QUOTE_CONFIG, type QuoteConfig } from '@/lib/quoteConfig'
+import { DEFAULT_QUOTE_CONFIG, colorsForMaterial, type QuoteConfig } from '@/lib/quoteConfig'
 import { computeQuote, thaiDate, quantitiesForMinimum, type Quote } from '@/lib/quotePricing'
 import type { Shipping, Material, InfillLevel, LayerHeight } from '@/lib/priceCalculator'
 import {
@@ -45,7 +45,8 @@ const T = {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const MATERIAL_DOTS: Record<string, string> = {
-  PLA: '#3b82f6', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', CarbonFiber: '#94a3b8',
+  PLA: '#3b82f6', PLAMatte: '#f9a8d4', PETG: '#8b5cf6', ABS: '#f59e0b', ASA: '#10b981', TPU: '#ec4899', TPU85A: '#f472b6', CarbonFiber: '#94a3b8',
+  Nylon: '#f97316', PACF: '#64748b', PETGCF: '#a78bfa', PC: '#06b6d4',
 }
 const INFILL_LABELS: Record<number, string> = { 10: 'เบา', 15: 'มาตรฐาน ★', 20: 'มาตรฐาน', 25: 'แข็งแรง', 30: 'แข็งแรง', 50: 'แข็งแรงมาก', 80: 'แข็งมาก', 100: 'ตัน 100%' }
 const INFILL_LABELS_EN: Record<number, string> = { 10: 'Light', 15: 'Standard ★', 20: 'Standard', 25: 'Strong', 30: 'Strong', 50: 'Very strong', 80: 'Very strong', 100: 'Solid 100%' }
@@ -258,10 +259,12 @@ export default function WizardPage() {
     fetch('/api/quote-config').then(r => r.ok ? r.json() : null).then(d => { if (d?.config) setCfg(d.config) }).catch(() => {})
   }, [])
   const materialOptions = cfg.materials.filter(m => m.enabled)
-  const colorOptions = cfg.colors.filter(c => c.enabled)
+  // colours the chosen material comes in (e.g. ASA: black and blue only)
+  const colorOptionsFor = (mat: string) => colorsForMaterial(cfg, mat)
 
   const [material,    setMaterial]    = useState<Material>('PLA')
   const [colorId,     setColorId]     = useState('white')
+  const colorOptions = colorOptionsFor(material)
   const [infill,      setInfill]      = useState<InfillLevel>(15)
   const [sanding,  setSanding]  = useState(false)
   const [painting, setPainting] = useState(false)
@@ -273,6 +276,15 @@ export default function WizardPage() {
     if (!infillTouched && cfg.infillOptions.includes(cfg.defaultInfill)) setInfill(cfg.defaultInfill)
     else if (!cfg.infillOptions.includes(infill)) setInfill(cfg.defaultInfill)
   }, [cfg]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a colour the new material does not come in is swapped for one it does
+  useEffect(() => {
+    const ok = colorOptions.map(c => c.id)
+    if (!ok.length) return
+    if (!ok.includes(colorId)) setColorId(ok[0])
+    setModels(prev => prev.some(m => m.colorIds?.some(c => !ok.includes(c)))
+      ? prev.map(m => { const keep = (m.colorIds ?? []).filter(c => ok.includes(c)); return { ...m, colorIds: keep.length ? keep : undefined } })
+      : prev)
+  }, [material, cfg]) // eslint-disable-line react-hooks/exhaustive-deps
   const colorHex = (id: string) => cfg.colors.find(c => c.id === id)?.hex ?? '#b0b4c0'
   const colorName = (id: string) => cfg.colors.find(c => c.id === id)?.name ?? id   // stored with the order (Thai)
   const colorLabel = (id: string) => { const c = cfg.colors.find(x => x.id === id); return c ? colorNameT(c, lang) : id }
@@ -351,6 +363,8 @@ export default function WizardPage() {
       }
     } catch { return null }
   })()
+  // parcels ship free once the order (before shipping) reaches the shop's amount
+  const postalFree = !!estimate && cfg.shipping.freeOver > 0 && estimate.subtotal >= cfg.shipping.freeOver
 
   // Minimum job length (e.g. 1 hour): short orders get more pieces automatically
   const [minNotice, setMinNotice] = useState('')
@@ -1260,10 +1274,10 @@ export default function WizardPage() {
                     {(estimate ? estimate.quote.items : []).map(it => (
                       <div key={it.key} className="flex justify-between gap-2" title={detailText(it.detail, lang)}>
                         <span style={{ color: 'rgb(var(--background) / 0.55)' }}>{itemLabel(it, lang)}</span>
-                        <span className="font-semibold">฿{it.amount.toLocaleString()}</span>
+                        <span className="font-semibold" style={it.key === 'shipping' && it.amount === 0 ? { color: 'rgb(22 163 74)' } : undefined}>{it.key === 'shipping' && it.amount === 0 ? tr('ฟรี', 'Free') : `฿${it.amount.toLocaleString()}`}</span>
                       </div>
                     ))}
-                    {estimate && estimate.shippingCost === 0 && (
+                    {estimate && shipping === 'pickup' && (
                       <div className="flex justify-between"><span style={{ color: 'rgb(var(--background) / 0.55)' }}>{tr('จัดส่ง', 'Delivery')}</span><span className="font-semibold" style={{ color: 'rgb(22 163 74)' }}>{tr('ฟรี (รับเอง)', 'Free (pickup)')}</span></div>
                     )}
                     {estimate && (
@@ -1307,7 +1321,7 @@ export default function WizardPage() {
               <div className="grid grid-cols-2 gap-3">
                 {([
                   { id: 'pickup' as Shipping, Icon: Store,  label: tr('รับเอง', 'Pickup'),       sub: tr('ฟรี', 'Free'),   sc: T.green },
-                  { id: 'postal' as Shipping, Icon: Truck,  label: tr('ส่งไปรษณีย์', 'Post'), sub: `+฿${cfg.shipping.postal}`, sc: T.muted },
+                  { id: 'postal' as Shipping, Icon: Truck,  label: tr('ส่งไปรษณีย์', 'Post'), sub: postalFree ? tr(`ฟรี (สั่งครบ ฿${cfg.shipping.freeOver})`, `Free (order of ฿${cfg.shipping.freeOver}+)`) : `+฿${cfg.shipping.postal}${cfg.shipping.freeOver > 0 ? tr(` · ส่งฟรีเมื่อสั่งครบ ฿${cfg.shipping.freeOver}`, ` · free from ฿${cfg.shipping.freeOver}`) : ''}`, sc: postalFree ? T.green : T.muted },
                 ]).map(opt => {
                   const sel = shipping === opt.id
                   return (
@@ -1335,7 +1349,7 @@ export default function WizardPage() {
                 { l: 'Infill',      v: `${infill}%` },
                 { l: 'Layer',       v: `${layerHeight} mm` },
                 { l: tr('ขนาด', 'Size'),        v: `${customDims.x.toFixed(0)}×${customDims.y.toFixed(0)}×${customDims.z.toFixed(0)} mm` },
-                { l: tr('จัดส่ง', 'Delivery'),      v: shipping === 'pickup' ? tr('รับเอง (ฟรี)', 'Pickup (free)') : `${tr('ไปรษณีย์', 'Post')} (+฿${cfg.shipping.postal})` },
+                { l: tr('จัดส่ง', 'Delivery'),      v: shipping === 'pickup' ? tr('รับเอง (ฟรี)', 'Pickup (free)') : postalFree ? tr('ไปรษณีย์ (ส่งฟรี)', 'Post (free)') : `${tr('ไปรษณีย์', 'Post')} (+฿${cfg.shipping.postal})` },
                 ...(estimate ? estimate.quote.items.filter(it => it.key !== 'shipping').map(it => ({ l: itemLabel(it, lang), v: `฿${it.amount.toLocaleString()}` })) : []),
                 { l: tr('ราคารวม (ประมาณการ)', 'Total (estimate)'), v: estimate ? `฿${estimate.totalPrice.toLocaleString()}` : '—' },
                 { l: tr('คาดว่าได้รับ', 'Expected'), v: estimate ? displayDate(estimate.quote.expectedDate, lang) : '—' },
