@@ -8,11 +8,12 @@ import ShopeeAdmin, { type ShopeeDraft } from "@/components/admin/ShopeeAdmin"
 import SellPricing from "@/components/admin/SellPricing"
 import QuoteSettings from "@/components/admin/QuoteSettings"
 import SalesDocs from "@/components/admin/SalesDocs"
+import { matchesSearch } from "@/lib/search"
 import {
   RefreshCw, LogOut, Package, Clock, Printer, Truck,
   CheckCircle2, XCircle, ChevronDown, Mail, Phone,
   MapPin, FileText, Layers, Weight, AlertCircle,
-  TrendingUp, User, Hash, Send, ShoppingBag, Receipt, Calculator, SlidersHorizontal, FileSignature
+  TrendingUp, User, Hash, Send, Search, ShoppingBag, Receipt, Calculator, SlidersHorizontal, FileSignature
 } from "lucide-react"
 
 // ─── Types & Config ──────────────────────────────────────────────────────────
@@ -91,6 +92,7 @@ export default function AdminPage() {
   const { data: session } = useSession()
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState("all")
+  const [orderQuery, setOrderQuery] = useState("")
   const [expanded, setExpanded] = useState<string | null>(null)
   const [trackingInputs, setTrackingInputs] = useState<Record<string, string>>({})
   const [lastRefresh, setLastRefresh] = useState("")
@@ -232,7 +234,11 @@ export default function AdminPage() {
   }
 
   const counts = orders.reduce((acc, o) => { acc[o.status] = (acc[o.status] || 0) + 1; return acc }, {} as Record<string, number>)
-  const filtered = filter === "all" ? orders : orders.filter(o => o.status === filter)
+  const filtered = (filter === "all" ? orders : orders.filter(o => o.status === filter)).filter(o => matchesSearch(orderQuery, [
+    o.id.split("-")[0], o.customer.name, o.customer.phone, o.customer.email, o.customer.address,
+    o.items.fileName, o.items.material, o.items.color, o.items.notes,
+    o.delivery.trackingNumber, o.review.shopeeRef, o.review.shopNote, STATUS[o.status]?.th, STATUS[o.status]?.label,
+  ]))
   const totalRevenue = orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.pricing.total, 0)
   const pendingCount = counts["awaiting_verification"] || 0
 
@@ -335,12 +341,29 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* Search */}
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <div className="relative flex-1 min-w-[240px]">
+            <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground/35" />
+            <input type="search" value={orderQuery} onChange={e => setOrderQuery(e.target.value)} data-testid="order-search"
+              aria-label="ค้นหาคำสั่งซื้อ" placeholder="ค้นหาเลขคำสั่งซื้อ ชื่อ เบอร์โทร อีเมล ไฟล์ เลขพัสดุ หรือเลข Shopee"
+              className="w-full bg-foreground/[0.04] border border-foreground/10 rounded-xl pl-10 pr-4 py-3 text-sm outline-none focus:border-blue-400/40" />
+          </div>
+          {(orderQuery.trim() || filter !== "all") && (
+            <p className="text-sm text-foreground/45" data-testid="order-search-count">
+              พบ {filtered.length} จาก {orders.length} รายการ
+              {(orderQuery || filter !== "all") && <button className="ml-2 underline" onClick={() => { setOrderQuery(""); setFilter("all") }}>ล้าง</button>}
+            </p>
+          )}
+        </div>
+
         {/* Order list */}
         <div className="space-y-3">
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-32 bg-foreground/[0.02] border border-foreground/6 rounded-3xl">
               <Package size={40} className="text-foreground/10 mb-4" />
               <p className="text-foreground/25 font-header tracking-wider uppercase text-sm">No orders found</p>
+              {orderQuery.trim() && <p className="text-foreground/40 text-sm mt-2">ไม่พบคำสั่งซื้อที่ตรงกับ “{orderQuery.trim()}”</p>}
             </div>
           ) : filtered.map(order => {
             const statusIdx = flowIndex(order.status)

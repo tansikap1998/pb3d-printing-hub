@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
-import { ShoppingCart, ExternalLink, Package } from "lucide-react"
+import { ShoppingCart, ExternalLink, Package, Search } from "lucide-react"
+import { matchesSearch } from "@/lib/search"
 import type { ShopeeProduct } from "@/lib/shopee"
 
 const SHOP_URL = "https://shopee.co.th/shop/9883965"
@@ -8,6 +9,7 @@ const SHOP_URL = "https://shopee.co.th/shop/9883965"
 export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
   const [products, setProducts] = useState<ShopeeProduct[] | null>(null)
   const th = lang === "TH"
+  const [q, setQ] = useState("")
 
   useEffect(() => {
     let cancelled = false
@@ -20,6 +22,7 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
 
   // Nothing to show → keep the home page clean
   if (!products || products.length === 0) return null
+  const shown = products.filter(p => matchesSearch(q, [p.name, p.description, p.price]))
 
   return (
     <section id="shop" data-testid="shopee-products" className="py-24 px-6 border-t border-border">
@@ -39,8 +42,22 @@ export default function ShopeeProducts({ lang }: { lang: "TH" | "EN" }) {
           </a>
         </div>
 
+        {products.length > 4 && (
+          <div className="relative max-w-md mb-8">
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <input type="search" value={q} onChange={e => setQ(e.target.value)} data-testid="shopee-products-search"
+              aria-label={th ? "ค้นหาสินค้าพร้อมส่ง" : "Search ready-made products"}
+              placeholder={th ? `ค้นหาสินค้า ${products.length} รายการ` : `Search ${products.length} products`}
+              className="w-full bg-card border border-border rounded-xl pl-11 pr-4 py-3 text-base outline-none focus:border-muted-foreground/50" />
+          </div>
+        )}
+        {shown.length === 0 && (
+          <p className="text-muted-foreground text-base mb-8" data-testid="shopee-products-none">
+            {th ? `ไม่พบสินค้าที่ตรงกับ “${q.trim()}” ลองดูในร้าน Shopee หรือสั่งพิมพ์จากไฟล์ของคุณ` : `No product matches “${q.trim()}”. Try the Shopee store, or print from your own file.`}
+          </p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {products.map(p => (
+          {shown.map(p => (
             <article key={p.id} data-testid="shopee-product-card"
               className="group flex flex-col bg-card border border-border rounded-2xl overflow-hidden hover:border-muted-foreground/40 transition-colors">
               <a href={p.url} target="_blank" rel="noopener noreferrer" className="block aspect-square bg-muted overflow-hidden" tabIndex={-1} aria-hidden="true">

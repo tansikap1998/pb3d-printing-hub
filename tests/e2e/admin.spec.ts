@@ -209,6 +209,28 @@ test.describe("Admin orders", () => {
     expect((await page.request.patch(`/api/admin/orders/${id}`, { data: { notify: "payment" } })).status()).toBe(400)
   })
 
+  test("search orders by number, name, phone (with or without dashes), file or Shopee number", async ({ page, request }) => {
+    const a = await createOrder(request, { customer: { name: "สมชาย ใจดี", phone: "0811111111", address: "Bangkok", email: "somchai@example.com" }, fileName: "gear.stl" })
+    const b = await createOrder(request, { customer: { name: "Jane Doe", phone: "0922222222", address: "Chiang Mai", email: "" }, fileName: "vase.3mf" })
+    await page.reload()
+    const search = page.getByTestId("order-search")
+    const visible = async () => ({ a: await row(page, a).count(), b: await row(page, b).count() })
+    await search.fill(a.split("-")[0].toUpperCase())
+    expect(await visible()).toEqual({ a: 1, b: 0 })
+    await search.fill("jane")
+    expect(await visible()).toEqual({ a: 0, b: 1 })
+    await search.fill("092-222-2222")
+    expect(await visible()).toEqual({ a: 0, b: 1 })
+    await search.fill("gear สมชาย")          // every word must match
+    expect(await visible()).toEqual({ a: 1, b: 0 })
+    await search.fill("vase สมชาย")
+    expect(await visible()).toEqual({ a: 0, b: 0 })
+    await expect(page.getByText("ไม่พบคำสั่งซื้อที่ตรงกับ")).toBeVisible()
+    await expect(page.getByTestId("order-search-count")).toContainText("พบ 0 จาก 2 รายการ")
+    await page.getByTestId("order-search-count").getByRole("button", { name: "ล้าง" }).click()
+    expect(await visible()).toEqual({ a: 1, b: 1 })
+  })
+
   test("cancel asks for confirmation and locks the order", async ({ page, request }) => {
     const id = await createOrder(request)
     await page.reload()
@@ -356,6 +378,15 @@ test.describe("Shopee product links", () => {
     await submit.click()
     await expect(rows).toHaveCount(2)
     await expect(rows.first()).toContainText("ขาตั้งโทรศัพท์") // sortOrder 0 first
+    // search the list
+    await page.getByTestId("shopee-admin-search").fill("กล่อง")
+    await expect(rows).toHaveCount(1)
+    await expect(rows.first()).toContainText("กล่องเก็บของ")
+    await page.getByTestId("shopee-admin-search").fill("199")
+    await expect(rows).toHaveCount(1)
+    await expect(rows.first()).toContainText("ขาตั้งโทรศัพท์")
+    await page.getByTestId("shopee-admin-search").fill("")
+    await expect(rows).toHaveCount(2)
 
     // edit price
     await rows.first().getByRole("button", { name: "แก้ไขสินค้า" }).click()
@@ -420,6 +451,26 @@ test("health endpoint reports backend status without revealing the secret", asyn
   expect(h.secret).toMatchObject({ set: false, length: 0 })
   expect(h.webhookUrl.source).toContain("Vercel") // the e2e server sets the variable (empty)
   expect(JSON.stringify(h)).not.toMatch(/secret"\s*:\s*"/) // never a secret value
+})
+
+test.describe("Home page product search", () => {
+  test("with more than 4 products, customers can search them", async ({ page }) => {
+    await loginAsAdmin(page)
+    const names = ["ขาตั้งโทรศัพท์", "กล่องเก็บของ", "ที่แขวนหูฟัง", "พวงกุญแจ", "แจกันมินิ"]
+    for (const [i, name] of names.entries()) {
+      const r = await page.request.post("/api/shopee-products", { data: { name, url: `https://shopee.co.th/item-i.9883965.${1000 + i}`, price: 100 + i } })
+      expect(r.ok()).toBe(true)
+    }
+    await page.goto("/")
+    const cards = page.getByTestId("shopee-product-card")
+    await expect(cards).toHaveCount(5)
+    await page.getByTestId("shopee-products-search").fill("กล่อง")
+    await expect(cards).toHaveCount(1)
+    await expect(cards.first()).toContainText("กล่องเก็บของ")
+    await page.getByTestId("shopee-products-search").fill("หุ่นยนต์")
+    await expect(cards).toHaveCount(0)
+    await expect(page.getByTestId("shopee-products-none")).toContainText("ไม่พบสินค้า")
+  })
 })
 
 test.describe("Admins tab in the Google Sheet", () => {
