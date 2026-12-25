@@ -554,7 +554,7 @@ test.describe("Shopee export import with options", () => {
     // the shop's own photo (bundled with the site) shows when no picture was set
     const clip = all.find((p: any) => p.name.includes("คลิปหนีบ"))
     expect(clip.imageUrl).toBe("/products/43522415137.webp")
-    expect(coin.imageUrl).toBeNull()
+    expect(all.find((p: any) => p.name.includes("บริการรับพิมพ์")).imageUrl).toBeNull()
     expect((await page.request.get(clip.imageUrl)).headers()["content-type"]).toContain("image/webp")
     // saving the product in the admin form keeps that photo
     const save = await page.request.patch(`/api/shopee-products/${clip.id}`, { data: { imageUrl: clip.imageUrl } })
