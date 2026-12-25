@@ -10,6 +10,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import ShopeeProducts from '@/components/ShopeeProducts'
 import PromoBanner from '@/components/PromoBanner'
 import HeroCollage from '@/components/HeroCollage'
+import HeroBento from '@/components/HeroBento'
+import dynamic from 'next/dynamic'
+const HeroModel = dynamic(() => import('@/components/HeroModel'), { ssr: false })
 import { ArrowRight, Globe, Menu, X, Star, Zap, Shield, Clock, Package, ExternalLink } from 'lucide-react'
 
 // Particle Background
@@ -177,6 +180,9 @@ export default function Home() {
   const { lang, setLang } = useLang()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const [showFindFiles, setShowFindFiles] = useState(false)
+  // draft: compare hero designs with ?hero=3d or ?hero=bento
+  const [heroVariant, setHeroVariant] = useState<'photo' | '3d' | 'bento'>('photo')
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get('hero'); if (v === '3d' || v === 'bento') setHeroVariant(v) }, [])
   const [selectedMat, setSelectedMat] = useState<string>('PLA')
   const [scrolled, setScrolled] = useState(false)
   
@@ -492,7 +498,7 @@ export default function Home() {
               </div>
             </motion.div>
             </div>
-            <HeroCollage lang={lang} />
+            {heroVariant === '3d' ? <HeroModel lang={lang} /> : heroVariant === 'bento' ? <HeroBento lang={lang} /> : <HeroCollage lang={lang} />}
             </div>
           </div>
         </section>
