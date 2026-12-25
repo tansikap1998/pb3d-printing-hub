@@ -670,10 +670,11 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[640px]" data-testid="showcase-grid">
             {SHOWCASE.map((w, i) => (
               <figure key={w.src}
-                className={`group relative overflow-hidden rounded-3xl border border-border bg-muted ${i === 0 ? "col-span-2 row-span-2 aspect-[4/5] md:aspect-auto" : "aspect-square md:aspect-auto"}`}>
+                className={`group relative overflow-hidden rounded-3xl border border-foreground/10 bg-foreground/[0.025] backdrop-blur-xl ${i === 0 ? "col-span-2 row-span-2 aspect-[4/5] md:aspect-auto" : "aspect-square md:aspect-auto"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_60%,rgba(99,102,241,0.16),transparent_60%)] opacity-60 group-hover:opacity-100 transition-opacity duration-700" />
                 <img src={w.src} alt={lang === 'TH' ? w.th : w.en} loading="lazy"
-                  className={`absolute inset-0 w-full h-full object-contain transition-transform duration-700 group-hover:scale-105 ${i === 0 ? "p-10 pt-20" : "p-6 pt-14"}`} />
+                  className={`absolute inset-0 w-full h-full object-contain drop-shadow-[0_20px_25px_rgba(0,0,0,0.35)] transition-transform duration-700 group-hover:scale-105 group-hover:-translate-y-1 ${i === 0 ? "p-10 pt-20" : "p-6 pt-14"}`} />
                 <figcaption className="absolute left-4 right-4 top-4">
                   <span className="block font-semibold text-base md:text-lg leading-tight">{lang === 'TH' ? w.th : w.en}</span>
                   <span className="block text-xs md:text-sm text-muted-foreground">{lang === 'TH' ? w.mat : w.matEn}</span>
