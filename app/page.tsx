@@ -258,6 +258,9 @@ export default function Home() {
             <a href="#showcase" className="text-base text-muted-foreground hover:text-foreground transition-colors">
               {lang === 'TH' ? 'ผลงาน' : 'Showcase'}
             </a>
+            <Link href="/shop" data-testid="nav-shop" className="text-base text-muted-foreground hover:text-foreground transition-colors">
+              {lang === 'TH' ? 'สินค้า' : 'Shop'}
+            </Link>
             <Link href="/track" data-testid="cta-track" className="text-base text-muted-foreground hover:text-foreground transition-colors">
               {lang === 'TH' ? 'เช็กสถานะงาน' : 'Track order'}
             </Link>
@@ -313,6 +316,7 @@ export default function Home() {
                 <a href="#how-it-works" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.howItWorks}</a>
                 <a href="#materials" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.materials}</a>
                 <a href="#showcase" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'ผลงาน' : 'Showcase'}</a>
+                <Link href="/shop" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'สินค้า' : 'Shop'}</Link>
                 <Link href="/track" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'เช็กสถานะงาน' : 'Track order'}</Link>
                 <button onClick={() => { setLang(lang === 'TH' ? 'EN' : 'TH'); setIsMenuOpen(false); }} className="flex items-center gap-2 text-base py-2 text-muted-foreground">
                   <Globe className="w-4 h-4" />
