@@ -4,6 +4,7 @@ import {
   Plus, Trash2, Pencil, ExternalLink, Eye, EyeOff, Loader2, AlertCircle, Link2, X, Save, Package, Search,
 } from "lucide-react"
 import { matchesSearch } from "@/lib/search"
+import { parseShopeeSalesInfo } from "@/lib/shopee"
 import {
   guessNameFromUrl, normalizeShopeeUrl, parseShopeeIds, isSellerCentreUrl, SELLER_CENTRE_ERROR, type ShopeeProduct,
 } from "@/lib/shopee"
@@ -20,6 +21,24 @@ const inputCls =
 export default function ShopeeAdmin({ draft, onDraftUsed }: { draft?: ShopeeDraft | null; onDraftUsed?: () => void } = {}) {
   const [products, setProducts] = useState<ShopeeProduct[]>([])
   const [q, setQ] = useState("")
+  const [importing, setImporting] = useState(false)
+  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const importFile = async (f: File | undefined) => {
+    if (!f) return
+    setImporting(true); setImportMsg(null)
+    try {
+      const { readXlsxRows, readCsvRows } = await import("@/lib/xlsxRows")
+      const sheets = /\.csv$/i.test(f.name) ? [readCsvRows(await f.text())] : readXlsxRows(await f.arrayBuffer())
+      const items = sheets.flatMap(rows => parseShopeeSalesInfo(rows))
+      if (!items.length) throw new Error("ไม่พบสินค้าในไฟล์ ใช้ไฟล์ “mass update sales info” ที่ดาวน์โหลดจาก Shopee Seller Centre")
+      const r = await fetch("/api/admin/shopee-import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: items }) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
+      setImportMsg({ ok: true, text: `นำเข้าแล้ว: เพิ่มใหม่ ${d.added} · อัปเดต ${d.updated} รายการ (รวมตัวเลือก ${items.reduce((s, x) => s + x.variants.length, 0)} แบบ)` })
+      await load()
+    } catch (e: any) { setImportMsg({ ok: false, text: e.message }) }
+    setImporting(false)
+  }
   const [storage, setStorage] = useState<string>("")
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState<Form>(EMPTY)
@@ -130,6 +149,14 @@ export default function ShopeeAdmin({ draft, onDraftUsed }: { draft?: ShopeeDraf
         <p className="text-foreground/35 text-sm mt-1">
           วางลิงก์สินค้าจาก Shopee → แสดงบนหน้าแรกพร้อมปุ่ม “สั่งซื้อ” ที่พาลูกค้าไปหน้าสินค้าใน Shopee
         </p>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <label className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-foreground/15 text-sm cursor-pointer hover:bg-foreground/5 ${importing ? "opacity-50 pointer-events-none" : ""}`}>
+            {importing ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}นำเข้าจากไฟล์ Shopee (mass update sales info)
+            <input type="file" accept=".xlsx,.csv" className="hidden" data-testid="shopee-import-file" onChange={e => { importFile(e.target.files?.[0]); e.target.value = "" }} />
+          </label>
+          <span className="text-xs text-foreground/40">ได้ชื่อ ตัวเลือก และราคาทุกตัวเลือก · สินค้าที่มีอยู่แล้วจะอัปเดตชื่อและราคา · รูปใส่ทีหลังได้</span>
+        </div>
+        {importMsg && <p role="status" data-testid="shopee-import-msg" className={`text-sm mt-2 ${importMsg.ok ? "text-emerald-400" : "text-red-400"}`}>{importMsg.text}</p>}
         {storage === "emulator" && (
           <p className="text-xs text-amber-400/80 mt-2">
             โหมดทดสอบ: ใช้ Google Sheets จำลองในเครื่อง — สำหรับเว็บจริงให้ตั้งค่า GOOGLE_SHEETS_WEBHOOK_URL และ GOOGLE_SHEETS_WEBHOOK_SECRET

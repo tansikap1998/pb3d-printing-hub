@@ -1,5 +1,8 @@
 // Shared (client + server) helpers for Shopee product links.
 
+/** One option of a product (e.g. colour or size) with its Shopee price. */
+export interface ProductVariant { n: string; p: number }
+
 export interface ShopeeProduct {
   id: string
   name: string
@@ -10,6 +13,8 @@ export interface ShopeeProduct {
   active: boolean
   sortOrder: number
   createdAt: string
+  /** options from the Shopee export (empty = one price) */
+  variants?: ProductVariant[]
 }
 
 export type ShopeeProductInput = {
@@ -129,4 +134,24 @@ export function validateProductInput(
     value.sortOrder = Number.isFinite(n) ? Math.trunc(n) : 0
   }
   return { ok: true, value }
+}
+
+/** Shopee "mass update sales info" export → products with their options. */
+export function parseShopeeSalesInfo(rows: string[][]): { itemId: string; name: string; variants: ProductVariant[] }[] {
+  const head = rows.findIndex(r => r.some(c => /et_title_product_id/.test(String(c))))
+  if (head < 0) return []
+  const h = rows[head].map(c => String(c))
+  const col = (k: string) => h.findIndex(c => c === k)
+  const ci = col("et_title_product_id"), cn = col("et_title_product_name"), cv = col("et_title_variation_name"), cp = col("et_title_variation_price")
+  if (ci < 0 || cn < 0 || cp < 0) return []
+  const out = new Map<string, { itemId: string; name: string; variants: ProductVariant[] }>()
+  for (const r of rows.slice(head + 1)) {
+    const id = String(r[ci] ?? "").trim(), price = Number(r[cp])
+    if (!/^\d{5,20}$/.test(id) || !(price > 0)) continue
+    const e = out.get(id) ?? { itemId: id, name: String(r[cn] ?? "").trim().slice(0, 200), variants: [] }
+    const n = cv >= 0 ? String(r[cv] ?? "").trim().slice(0, 100) : ""
+    if (!e.variants.some(v => v.n === n)) e.variants.push({ n, p: Math.round(price * 100) / 100 })
+    out.set(id, e)
+  }
+  return Array.from(out.values()).filter(p => p.name)
 }

@@ -3,6 +3,7 @@ import { validateProductInput } from "@/lib/shopee"
 import { listProducts, createProduct, storageMode } from "@/lib/shopeeStore"
 import { backendErrorResponse, SheetsNotConfigured } from "@/lib/sheetsDb"
 import { isAdminRequest } from "@/lib/adminSession"
+import { withVariants } from "@/lib/shopVariants"
 
 export const dynamic = "force-dynamic"
 
@@ -13,10 +14,10 @@ export async function GET(req: NextRequest) {
   try {
     if (wantAll) {
       if (!(await isAdminRequest())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-      return NextResponse.json({ products: await listProducts(), storage: storageMode() })
+      return NextResponse.json({ products: await withVariants(await listProducts()), storage: storageMode() })
     }
     return NextResponse.json(
-      { products: await listProducts({ activeOnly: true }) },
+      { products: await withVariants(await listProducts({ activeOnly: true })) },
       { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" } }
     )
   } catch (e) {

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { Minus, Plus, Trash2, Loader2, ShoppingCart, Store, Truck, Package } from "lucide-react"
 import ThemeToggle from "@/components/ThemeToggle"
 import { useLang, LangToggle } from "@/lib/i18n"
-import { useCart } from "@/lib/cart"
+import { useCart, lineKey } from "@/lib/cart"
 import { DEFAULT_QUOTE_CONFIG, webPrice, type QuoteConfig } from "@/lib/quoteConfig"
 import type { ShopeeProduct } from "@/lib/shopee"
 
@@ -30,8 +30,9 @@ export default function CartPage() {
 
   const rows = cart.lines.map(l => {
     const p = products?.find(x => x.id === l.id)
-    const unit = p && cfg.shop.enabled ? webPrice(p.price, cfg) : null
-    return { ...l, product: p, unit }
+    const opt = p?.variants?.length ? p.variants.find(v => v.n === l.variant) : undefined
+    const unit = p && cfg.shop.enabled && (!p.variants?.length || opt) ? webPrice(opt ? opt.p : p.price, cfg) : null
+    return { ...l, key: lineKey(l), product: p, unit }
   })
   const missing = products !== null ? rows.filter(r => !r.product || r.unit === null) : []
   const subtotal = rows.reduce((s, r) => s + (r.unit ?? 0) * r.qty, 0)
@@ -47,7 +48,7 @@ export default function CartPage() {
     try {
       const r = await fetch("/api/shop-orders", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: rows.map(r => ({ id: r.id, qty: r.qty, note: r.note })), customer, shippingMethod: shipping, notes }),
+        body: JSON.stringify({ items: rows.map(r => ({ id: r.id, variant: r.variant, qty: r.qty, note: r.note })), customer, shippingMethod: shipping, notes }),
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`)
@@ -81,7 +82,7 @@ export default function CartPage() {
             <div className="space-y-6">
               <section className="space-y-3" data-testid="cart-lines">
                 {rows.map(r => (
-                  <div key={r.id} className="rounded-2xl border border-foreground/10 p-4 flex gap-4" data-testid="cart-line">
+                  <div key={r.key} className="rounded-2xl border border-foreground/10 p-4 flex gap-4" data-testid="cart-line">
                     <div className="w-20 h-20 rounded-xl bg-foreground/5 overflow-hidden shrink-0 flex items-center justify-center">
                       {r.product?.imageUrl
                         // eslint-disable-next-line @next/next/no-img-element
@@ -93,17 +94,18 @@ export default function CartPage() {
                         <p className="font-medium leading-snug">{r.product?.name ?? tr("สินค้านี้ไม่ได้ขายแล้ว", "No longer available")}</p>
                         <p className="font-semibold shrink-0">{r.unit !== null ? `฿${(r.unit * r.qty).toLocaleString()}` : "—"}</p>
                       </div>
+                      {r.variant && <p className="text-sm" data-testid="cart-variant">{tr("ตัวเลือก", "Option")}: {r.variant}</p>}
                       {r.unit !== null && <p className="text-sm text-foreground/50">฿{r.unit.toLocaleString()} {tr("ต่อชิ้น", "each")}</p>}
                       <input className={`${input} py-2 text-sm`} value={r.note} maxLength={200} data-testid="cart-note"
-                        onChange={e => cart.update(r.id, { note: e.target.value })}
+                        onChange={e => cart.update(r.key, { note: e.target.value })}
                         placeholder={tr("สี / รายละเอียดที่ต้องการ (ถ้ามี)", "Colour / details you want (optional)")} />
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 rounded-xl border border-foreground/10 px-2 py-1">
-                          <button type="button" aria-label={tr("ลดจำนวน", "Less")} onClick={() => cart.update(r.id, { qty: r.qty - 1 })} className="p-1"><Minus size={14} /></button>
+                          <button type="button" aria-label={tr("ลดจำนวน", "Less")} onClick={() => cart.update(r.key, { qty: r.qty - 1 })} className="p-1"><Minus size={14} /></button>
                           <span className="w-8 text-center font-semibold" data-testid="cart-qty">{r.qty}</span>
-                          <button type="button" aria-label={tr("เพิ่มจำนวน", "More")} onClick={() => cart.update(r.id, { qty: r.qty + 1 })} className="p-1"><Plus size={14} /></button>
+                          <button type="button" aria-label={tr("เพิ่มจำนวน", "More")} onClick={() => cart.update(r.key, { qty: r.qty + 1 })} className="p-1"><Plus size={14} /></button>
                         </div>
-                        <button type="button" onClick={() => cart.remove(r.id)} className="text-sm text-red-400 flex items-center gap-1"><Trash2 size={14} />{tr("ลบ", "Remove")}</button>
+                        <button type="button" onClick={() => cart.remove(r.key)} className="text-sm text-red-400 flex items-center gap-1"><Trash2 size={14} />{tr("ลบ", "Remove")}</button>
                       </div>
                     </div>
                   </div>
