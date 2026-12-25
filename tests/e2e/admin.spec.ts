@@ -457,7 +457,8 @@ test.describe("Home page product search", () => {
   test("with more than 4 products, customers can search them", async ({ page }) => {
     await loginAsAdmin(page)
     const names = ["ขาตั้งโทรศัพท์", "กล่องเก็บของ", "ที่แขวนหูฟัง", "พวงกุญแจ", "แจกันมินิ"]
-    for (const [i, name] of names.entries()) {
+    for (let i = 0; i < names.length; i++) {
+      const name = names[i]
       const r = await page.request.post("/api/shopee-products", { data: { name, url: `https://shopee.co.th/item-i.9883965.${1000 + i}`, price: 100 + i } })
       expect(r.ok()).toBe(true)
     }
