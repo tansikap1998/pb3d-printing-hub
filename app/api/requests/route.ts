@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { randomUUID } from "crypto"
 import { db, nowBangkok, backendErrorResponse } from "@/lib/sheetsDb"
-import { notifyShop, sendMail, requestOrigin } from "@/lib/notify"
+import { notifyShop, sendMail, requestOrigin, requestReceivedMail } from "@/lib/notify"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -40,8 +40,7 @@ export async function POST(req: NextRequest) {
       <p>รูป ${photos.length} รูป (อยู่ในโฟลเดอร์ Drive ของร้าน และแท็บ NoFileRequests)</p>`
     await Promise.all([
       notifyShop(`คำขอใบเสนอราคา (ไม่มีไฟล์) #${no}`, summary, { href: `${requestOrigin(req)}/admin`, label: "เปิดหน้าแอดมิน" }),
-      sendMail(email, `[PB3D] ได้รับคำขอใบเสนอราคา #${no}`,
-        `<div style="font-family:sans-serif"><p>สวัสดีคุณ ${esc(name)}</p><p>ร้านได้รับรายละเอียดงานแล้ว จะติดต่อกลับพร้อมใบเสนอราคาเร็ว ๆ นี้</p>${summary}</div>`),
+      (() => { const m = requestReceivedMail(name, no, summary); return sendMail(email, m.subject, m.html) })(),
     ])
     return NextResponse.json({ ok: true, id: no }, { status: 201 })
   } catch (e) {

@@ -149,6 +149,31 @@ test.describe("Upload / configure", () => {
   })
 })
 
+test.describe("Preview box", () => {
+  test("the preview box can be dragged taller, remembered, and reset with a double-click", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto("/upload")
+    await page.locator('input[type="file"]').setInputFiles(CUBE)
+    const box = page.getByTestId("preview-box")
+    const h0 = (await box.boundingBox())!.height
+    const handle = (await page.getByTestId("preview-resize").boundingBox())!
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(handle.x + handle.width / 2, handle.y + 200, { steps: 8 })
+    await page.mouse.up()
+    const h1 = (await box.boundingBox())!.height
+    expect(h1).toBeGreaterThan(h0 + 150)
+    await page.reload()
+    await expect.poll(async () => (await page.getByTestId("preview-box").boundingBox())!.height).toBeCloseTo(h1, -1)
+    // keyboard: ↑ makes it shorter
+    await page.getByTestId("preview-resize").focus()
+    await page.keyboard.press("ArrowUp")
+    await expect.poll(async () => (await page.getByTestId("preview-box").boundingBox())!.height).toBeLessThan(h1 - 30)
+    await page.getByTestId("preview-resize").dblclick()
+    await expect.poll(async () => (await page.getByTestId("preview-box").boundingBox())!.height).toBeCloseTo(h0, -1)
+  })
+})
+
 test.describe("Full order: upload → quote → checkout → success", () => {
   test("customer places an order end-to-end", async ({ page }) => {
     await page.goto("/upload")

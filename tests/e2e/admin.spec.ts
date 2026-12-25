@@ -171,6 +171,9 @@ test.describe("Admin orders", () => {
     expect(remind).toHaveLength(1)
     expect(remind[0]).toMatchObject({ to: "cust@example.com" })
     expect(remind[0].subject).toContain("แจ้งชำระเงิน")
+    expect(remind[0].subject).toContain("/ Payment reminder")
+    expect(remind[0].html).toContain("ยอดรวม / Total")
+    expect(remind[0].html).toContain("The shop has not received payment")
     expect(remind[0].html).toContain(`/checkout/${id}`)
     expect((await adminGetOrder(page, id)).status).toBe("pending")
 
