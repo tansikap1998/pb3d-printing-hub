@@ -1,5 +1,5 @@
 import { test, expect, Page } from "@playwright/test"
-import { boxStl, isolateNetwork, resetDb, createOrder } from "../helpers"
+import { boxStl, isolateNetwork, resetDb, createOrder, sentMail } from "../helpers"
 
 // Thai text that may legitimately appear in English mode: the shop's bank and account
 // name (from settings) and data typed by a customer.
@@ -84,4 +84,26 @@ test.describe("English mode", () => {
     await expect(page.getByTestId("shopee-payment")).toContainText("Order the product")
     await english(page)
   })
+})
+
+test("customer e-mails are in Thai and English", async ({ page, request }) => {
+  const id = await createOrder(request, { customer: { name: "Test", phone: "0812345678", address: "Bangkok", email: "cust@example.com" } })
+  const placed = sentMail().filter(m => m.to === "cust@example.com")
+  expect(placed).toHaveLength(1)
+  expect(placed[0].subject).toMatch(/รอร้านตรวจไฟล์และยืนยันราคา \/ Shop is checking your file and price$/)
+  for (const t of ["ร้านได้รับไฟล์แล้ว", "The shop has your file", "ดูสถานะคำสั่งซื้อ / View order", "This e-mail was sent automatically"])
+    expect(placed[0].html).toContain(t)
+  expect(placed[0].html).toContain(`/checkout/${id}`)
+
+  // no-file request confirmation
+  await page.goto("/no-file")
+  await page.getByTestId("nf-name").fill("Test")
+  await page.getByTestId("nf-email").fill("nf@example.com")
+  await page.getByTestId("nf-description").fill("A new knob, black")
+  await page.getByTestId("nf-submit").click()
+  await expect(page.getByTestId("no-file-done")).toBeVisible()
+  const nf = sentMail().find(m => m.to === "nf@example.com")!
+  expect(nf.subject).toContain("/ Quote request received")
+  expect(nf.html).toContain("ร้านได้รับรายละเอียดงานแล้ว")
+  expect(nf.html).toContain("The shop has your request")
 })

@@ -228,6 +228,28 @@ export default function WizardPage() {
   const [isDragging,      setIsDragging]     = useState(false)
   const [envFailed,       setEnvFailed]      = useState(false)
 
+  // Preview height: drag the handle under the preview (or use ↑/↓); remembered in this browser
+  const PREVIEW_MIN = 220
+  const previewRef = useRef<HTMLDivElement>(null)
+  const [previewH, setPreviewH] = useState<number | null>(null)
+  useEffect(() => {
+    try { const v = Number(localStorage.getItem('pb3d_preview_h')); if (v >= PREVIEW_MIN) setPreviewH(v) } catch {}
+  }, [])
+  const clampPreview = (h: number) => Math.round(Math.min(Math.max(h, PREVIEW_MIN), Math.max(PREVIEW_MIN + 100, window.innerHeight * 1.5)))
+  const savePreviewH = (h: number | null) => {
+    setPreviewH(h)
+    try { h ? localStorage.setItem('pb3d_preview_h', String(h)) : localStorage.removeItem('pb3d_preview_h') } catch {}
+  }
+  const startPreviewResize = (e: React.PointerEvent) => {
+    e.preventDefault()
+    const startY = e.clientY, startH = previewRef.current?.offsetHeight ?? 400
+    let last = startH
+    const move = (ev: PointerEvent) => { last = clampPreview(startH + ev.clientY - startY); setPreviewH(last) }
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); savePreviewH(last) }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
   // Print settings
   // Rates, materials, colours, add-ons… are set by the shop in the admin page
   const [cfg, setCfg] = useState<QuoteConfig>(DEFAULT_QUOTE_CONFIG)
@@ -658,8 +680,8 @@ export default function WizardPage() {
             <div className="flex-1 min-w-0 p-4 sm:p-5 space-y-4 lg:border-r" style={{ borderColor: T.border }}>
 
               {/* 3D Preview — large */}
-              <div className="relative rounded-2xl overflow-hidden h-[280px] sm:h-[400px]"
-                style={{ background: 'linear-gradient(135deg,rgb(var(--preview-from)) 0%,rgb(var(--preview-to)) 100%)', border: `1px solid ${T.border}` }}>
+              <div ref={previewRef} data-testid="preview-box" className={`relative rounded-2xl overflow-hidden ${previewH ? '' : 'h-[280px] sm:h-[400px]'}`}
+                style={{ background: 'linear-gradient(135deg,rgb(var(--preview-from)) 0%,rgb(var(--preview-to)) 100%)', border: `1px solid ${T.border}`, ...(previewH ? { height: previewH } : {}) }}>
 
                 {primary && !primary.uploading && !primary.error && (primary.url || primary.previewUrl) ? (
                   <>
@@ -756,6 +778,22 @@ export default function WizardPage() {
                     <p className="text-base" style={{ color: T.muted }}>{tr('อัปโหลดไฟล์เพื่อดูตัวอย่างโมเดล', 'Upload a file to preview the model')}</p>
                   </div>
                 )}
+              </div>
+              {/* drag to change the preview height; double-click resets */}
+              <div role="separator" aria-orientation="horizontal" tabIndex={0} data-testid="preview-resize"
+                aria-label={tr('ลากเพื่อปรับความสูงกล่องตัวอย่าง', 'Drag to change the preview height')}
+                title={tr('ลากขึ้น/ลงเพื่อปรับความสูง · ดับเบิลคลิกเพื่อคืนค่าเดิม', 'Drag up/down to resize · double-click to reset')}
+                onPointerDown={startPreviewResize}
+                onDoubleClick={() => savePreviewH(null)}
+                onKeyDown={e => {
+                  if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                  e.preventDefault()
+                  savePreviewH(clampPreview((previewRef.current?.offsetHeight ?? 400) + (e.key === 'ArrowDown' ? 40 : -40)))
+                }}
+                className="h-6 flex items-center justify-center gap-2 cursor-row-resize select-none group outline-none"
+                style={{ touchAction: 'none', marginTop: 2 }}>
+                <span className="h-1.5 w-14 rounded-full transition-colors group-hover:opacity-100 group-focus-visible:opacity-100 opacity-60" style={{ background: T.muted }} />
+                <span className="text-xs hidden group-hover:inline group-focus-visible:inline" style={{ color: T.muted }}>{tr('ลากเพื่อปรับความสูง', 'Drag to resize')}</span>
               </div>
 
               {/* Model thumbnails — shown when 2+ models uploaded */}
