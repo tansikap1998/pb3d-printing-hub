@@ -66,7 +66,7 @@ export default function PrivacyPolicyPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground font-sans selection:bg-foreground/20 pb-32">
-      <nav className="px-8 py-8 flex items-center justify-between border-b border-foreground/5">
+      <nav className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl px-8 py-8 flex items-center justify-between border-b border-foreground/5">
         <Link href="/" className="font-header text-4xl tracking-tighter uppercase leading-none">
           PB3D<span className="text-foreground/20">HUB</span>
         </Link>

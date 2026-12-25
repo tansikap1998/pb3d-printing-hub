@@ -68,7 +68,7 @@ export default function CartPage() {
   const input = "w-full bg-foreground/[0.04] border border-foreground/10 rounded-xl px-4 py-3 text-base outline-none focus:border-blue-400/50"
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
-      <nav className="px-5 sm:px-8 py-6 flex items-center justify-between border-b border-foreground/5">
+      <nav className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl px-5 sm:px-8 py-6 flex items-center justify-between border-b border-foreground/5">
         <Link href="/" className="font-header text-3xl tracking-tighter uppercase leading-none">PB3D<span className="text-foreground/20">HUB</span></Link>
         <div className="flex items-center gap-2"><LangToggle /><ThemeToggle /></div>
       </nav>
@@ -151,7 +151,7 @@ export default function CartPage() {
               </section>
             </div>
 
-            <aside className="lg:sticky lg:top-6 h-fit rounded-3xl bg-foreground text-background p-6 space-y-3" data-testid="cart-summary">
+            <aside className="lg:sticky lg:top-28 h-fit rounded-3xl bg-foreground text-background p-6 space-y-3" data-testid="cart-summary">
               <p className="text-sm text-background/50">{tr("สรุปยอด", "Summary")}</p>
               <div className="flex justify-between text-base"><span className="text-background/60">{tr("สินค้า", "Products")}</span><span>฿{subtotal.toLocaleString()}</span></div>
               {discount > 0 && <div className="flex justify-between text-base text-emerald-600" data-testid="cart-discount"><span>{tr("ส่วนลด", "Discount")} {coupon?.code}</span><span>−฿{discount.toLocaleString()}</span></div>}

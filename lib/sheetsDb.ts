@@ -32,13 +32,21 @@ export interface ProductRow {
   image_url: string; description: string; active: boolean; sort_order: number | null
 }
 
+// The shop's Apps Script deployments, newest first: the one deployed by pb3dhub@gmail.com
+// (e-mails go out from that address), then the earlier one. Each has its own secret; the
+// website uses whichever one accepts GOOGLE_SHEETS_WEBHOOK_SECRET.
+export const PB3DHUB_WEBHOOK_URL =
+  "https://script.google.com/macros/s/AKfycbyCdnqsfXlSfWeDx5yYeN_TNrY_rYHKGPbxPYsvxqgaE9VSKGHIknB04PFDGVSTU5BMyw/exec"
 export const DEFAULT_WEBHOOK_URL =
   "https://script.google.com/macros/s/AKfycbyX6z6-dQqbHJRO0vTOaZUPdTUOgKfkswFMCnI145kCLhleKSXOIJPvtdRJ3bqGZdjy/exec"
+export const KNOWN_WEBHOOK_URLS = [PB3DHUB_WEBHOOK_URL, DEFAULT_WEBHOOK_URL]
+let workingUrl: string | null = null // the deployment that last accepted the secret
+export const currentWebhookUrl = () => workingUrl
 
 const cfg = () => ({
   // The shop's deployed Apps Script web app. Not a secret (anyone can open it);
   // the WEBHOOK_SECRET is what protects it. Override with GOOGLE_SHEETS_WEBHOOK_URL.
-  url: process.env.GOOGLE_SHEETS_WEBHOOK_URL ?? DEFAULT_WEBHOOK_URL,
+  url: process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim() || DEFAULT_WEBHOOK_URL,
   // tolerate copy-paste slips in the Vercel dashboard: spaces, newlines, quotes
   secret: (process.env.GOOGLE_SHEETS_WEBHOOK_SECRET || "").trim().replace(/^["']|["']$/g, "").trim(),
   emulator: process.env.SHEETS_EMULATOR_FILE || "",
@@ -79,28 +87,40 @@ export async function rpc<T = any>(
     const { emulatorPost } = await import("./sheetsEmulator")
     data = emulatorPost(c.emulator, "emulator-secret", { ...body, secret: "emulator-secret" })
   } else {
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs)
-    try {
-      const res = await fetchImpl(c.url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...body, secret: c.secret }),
-        signal: ctrl.signal,
-        redirect: "follow", // Apps Script answers through a redirect to googleusercontent.com
-        cache: "no-store",
-      })
-      data = await res.json().catch(() => null)
-      if (!res.ok) throw new SheetsError(`Google Sheets HTTP ${res.status}`)
-    } catch (e) {
-      if (e instanceof SheetsError) throw e
-      throw new SheetsError((e as Error)?.name === "AbortError" ? "Google Sheets timeout" : `Google Sheets unreachable: ${e}`)
-    } finally {
-      clearTimeout(timer)
+    // a URL set in Vercel first, then the known deployments; stay with the one that answers
+    const urls = Array.from(new Set([workingUrl, process.env.GOOGLE_SHEETS_WEBHOOK_URL?.trim(), ...KNOWN_WEBHOOK_URLS].filter(Boolean))) as string[]
+    for (const url of urls) {
+      data = await post(url, { ...body, secret: c.secret }, fetchImpl, timeoutMs)
+      if (data?.error === "unauthorized" && url !== urls[urls.length - 1]) continue
+      if (data?.ok === true) workingUrl = url
+      break
     }
   }
   if (!data || data.ok !== true) throw new SheetsError(`Google Sheets error: ${data?.error ?? "invalid reply"}`)
   return data as T
+}
+
+async function post(url: string, body: Record<string, unknown>, fetchImpl: typeof fetch, timeoutMs: number): Promise<any> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const res = await fetchImpl(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+      redirect: "follow", // Apps Script answers through a redirect to googleusercontent.com
+      cache: "no-store",
+    })
+    const data = await res.json().catch(() => null)
+    if (!res.ok) throw new SheetsError(`Google Sheets HTTP ${res.status}`)
+    return data
+  } catch (e) {
+    if (e instanceof SheetsError) throw e
+    throw new SheetsError((e as Error)?.name === "AbortError" ? "Google Sheets timeout" : `Google Sheets unreachable: ${e}`)
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 export const db = {

@@ -57,7 +57,7 @@ export default function NoFilePage() {
   const input = "w-full bg-foreground/[0.04] border border-foreground/10 rounded-xl px-4 py-3 text-base outline-none focus:border-blue-400/50"
   return (
     <div className="min-h-screen bg-background text-foreground pb-24">
-      <nav className="px-5 sm:px-8 py-6 flex items-center justify-between border-b border-foreground/5">
+      <nav className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl px-5 sm:px-8 py-6 flex items-center justify-between border-b border-foreground/5">
         <Link href="/" className="font-header text-3xl tracking-tighter uppercase leading-none">PB3D<span className="text-foreground/20">HUB</span></Link>
         <div className="flex items-center gap-2"><LangToggle /><ThemeToggle /></div>
       </nav>
