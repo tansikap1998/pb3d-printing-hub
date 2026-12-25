@@ -9,6 +9,7 @@ import { translations, Language } from '@/lib/translations'
 import { motion, AnimatePresence } from 'framer-motion'
 import ShopeeProducts from '@/components/ShopeeProducts'
 import PromoBanner from '@/components/PromoBanner'
+import HeroCollage from '@/components/HeroCollage'
 import { ArrowRight, Globe, Menu, X, Star, Zap, Shield, Clock, Package, ExternalLink } from 'lucide-react'
 
 // Particle Background
@@ -213,17 +214,14 @@ export default function Home() {
   const MATERIALS = SHOWN
   const selectedMaterial = SHOWN.find(m => m.id === selectedMat) || SHOWN[0] || MATERIALS[0]
 
-  const showcaseImages = [
-    "/showcase/showcase_1.webp",
-    "/showcase/showcase_2.webp",
-    "/showcase/showcase_3.webp",
-    "/showcase/showcase_4.webp",
-    "/showcase/showcase_5.webp",
-    "/showcase/showcase_6.png",
-    "/showcase/showcase_7.png",
-    "/showcase/showcase_8.png",
+  // Real prints, warm wood tone. The first one is the big tile.
+  const SHOWCASE = [
+    { src: "/showcase/showcase_1.webp", th: "นาฬิกาจานเบรก", en: "Brake-disc clock", mat: "PLA · หลายสี", matEn: "PLA · multi-colour" },
+    { src: "/showcase/showcase_2.webp", th: "หมากเก็บ Squid Game", en: "Squid Game gonggi set", mat: "PLA · 6 สี", matEn: "PLA · 6 colours" },
+    { src: "/showcase/showcase_3.webp", th: "ชิ้นส่วนกลไกต่อกัน", en: "Interlocking parts", mat: "PETG", matEn: "PETG" },
+    { src: "/showcase/showcase_4.webp", th: "กล่องอุปกรณ์มีฝา", en: "Enclosure with lid", mat: "PLA ดำ", matEn: "black PLA" },
+    { src: "/showcase/showcase_5.webp", th: "ชิ้นส่วนใส", en: "Clear parts", mat: "PETG ใส", matEn: "clear PETG" },
   ]
-
   const MODEL_LIBRARIES = [
     { name: "Thingiverse", url: "https://www.thingiverse.com" },
     { name: "Printables", url: "https://www.printables.com" },
@@ -401,6 +399,8 @@ export default function Home() {
           
           <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
             <PromoBanner className="mb-8 max-w-3xl" />
+            <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-12 xl:gap-16 items-center">
+            <div>
             {/* Status Badge */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
@@ -422,10 +422,10 @@ export default function Home() {
               transition={{ duration: 0.5, delay: 0.1 }}
               className="mb-8"
             >
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6 text-balance">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[3.6rem] xl:text-7xl font-semibold tracking-tight leading-[1.15] mb-6 text-balance lg:[&>span]:whitespace-nowrap">
                 {lang === 'TH' ? (
                   <>
-                    เปลี่ยนไอเดียของคุณ
+                    <span>เปลี่ยนไอเดียของคุณ</span>
                     <br />
                     <span className="text-muted-foreground">ให้เป็นจริง</span>
                   </>
@@ -447,23 +447,23 @@ export default function Home() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
-              className="flex flex-col sm:flex-row gap-4 mb-16"
+              className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mb-16"
             >
               <Link 
                 href="/upload"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-foreground text-background rounded-xl font-medium text-xl hover:opacity-90 transition-all glow"
+                className="inline-flex items-center justify-center gap-3 px-6 py-4 bg-foreground text-background rounded-xl font-medium text-lg hover:opacity-90 transition-all glow"
               >
                 {t.hero.cta}
                 <ArrowRight className="w-5 h-5" />
               </Link>
               <button 
                 onClick={() => setShowFindFiles(true)}
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors"
+                className="inline-flex items-center justify-center gap-3 px-6 py-4 border border-border rounded-xl font-medium text-lg hover:bg-muted transition-colors"
               >
                 {t.hero.ctaSearch}
               </button>
               <Link href="/no-file" data-testid="cta-no-file"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors">
+                className="inline-flex items-center justify-center gap-3 px-6 py-4 border border-border rounded-xl font-medium text-lg hover:bg-muted transition-colors">
                 {lang === 'TH' ? 'ไม่มีไฟล์ 3D' : 'No 3D file?'}
               </Link>
             </motion.div>
@@ -491,6 +491,9 @@ export default function Home() {
                 <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'ลูกค้า' : 'Clients'}</div>
               </div>
             </motion.div>
+            </div>
+            <HeroCollage lang={lang} />
+            </div>
           </div>
         </section>
 
@@ -664,24 +667,20 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="w-full overflow-hidden py-8">
-            <div className="flex animate-marquee">
-              {[...showcaseImages, ...showcaseImages, ...showcaseImages].map((img, i) => (
-                <div key={i} className="flex-shrink-0 px-3">
-                  <div className="h-[300px] md:h-[400px] w-[400px] md:w-[500px] rounded-2xl overflow-hidden bg-card border border-border group">
-                    <img 
-                      src={img} 
-                      alt={`PB3D Showcase ${(i % showcaseImages.length) + 1}`}
-                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 scale-105 group-hover:scale-100 transition-all duration-700"
-                      onError={(e) => { 
-                        const target = e.target as HTMLImageElement
-                        target.style.display = 'none' 
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[640px]" data-testid="showcase-grid">
+            {SHOWCASE.map((w, i) => (
+              <figure key={w.src}
+                className={`group relative overflow-hidden rounded-3xl border border-border bg-neutral-900 ${i === 0 ? "col-span-2 row-span-2 aspect-[4/5] md:aspect-auto" : "aspect-square md:aspect-auto"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={w.src} alt={lang === 'TH' ? w.th : w.en} loading="lazy"
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
+                <figcaption className="absolute left-4 right-4 top-4 text-white">
+                  <span className="block font-semibold text-base md:text-lg leading-tight">{lang === 'TH' ? w.th : w.en}</span>
+                  <span className="block text-xs md:text-sm text-white/70">{lang === 'TH' ? w.mat : w.matEn}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 
