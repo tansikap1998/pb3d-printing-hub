@@ -26,6 +26,7 @@ const DETAIL_EN: [RegExp, string][] = [
   [/ของค่าพิมพ์/g, "of the print price"], [/ขั้นต่ำ/g, "min."], [/สีเพิ่ม (\d+) สี/g, "$1 extra colour(s)"],
   [/ชม\./g, "h"], [/ชิ้น/g, "pcs"], [/ของ/g, "of"], [/^พัสดุ$/, "Parcel"],
   [/ส่งฟรี \(สั่งครบ (฿[\d,]+)\)/g, "free shipping (order of $1 or more)"],
+  [/^ลด (\d+)% สูงสุด (฿[\d,]+)$/, "$1% off, up to $2"], [/^ลด (\d+)%$/, "$1% off"],
   [/ร้านปรับเพิ่ม/g, "raised by the shop"], [/ร้านปรับลด/g, "lowered by the shop"],
 ]
 /** Translate a generated price-detail string; anything typed by the shop stays as written. */
@@ -41,6 +42,7 @@ export function itemLabel(item: { key?: string; label: string }, lang: Language)
     case "print": return item.label.replace(/^ค่าพิมพ์/, "Printing")
     case "shipping": return "Shipping"
     case "adjust": return "Price adjusted after file check"
+    case "discount": return item.label.replace(/^ส่วนลด/, "Discount")
     case "rush": return item.label === D.rush.label ? "Rush (within 1 day)" : item.label
     case "multiColor": return item.label === D.addons.multiColor.label ? "Multi-colour" : item.label
     case "sanding": return item.label === D.addons.sanding.label ? "Sanding" : item.label

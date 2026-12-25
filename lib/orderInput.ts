@@ -62,7 +62,8 @@ export function validateNewOrder(b: any): { ok: true; row: NewOrderRow } | { ok:
       ...(/^[a-zA-Z]{1,20}$/.test(String(it?.key ?? "")) ? { key: String(it.key) } : {}),
       label: str(it?.label, 80), detail: str(it?.detail, 160), amount: Math.round(num(it?.amount) * 100) / 100,
     }))
-    .filter((it: any) => it.label && Number.isFinite(it.amount))
+    // a discount line is only ever added by the server, after checking the code
+    .filter((it: any) => it.label && Number.isFinite(it.amount) && it.key !== "discount")
   // customers' 3D files in the shop's Google Drive: "name: link" per line
   const files = (Array.isArray(b.modelFiles) ? b.modelFiles : []).slice(0, 30)
     .map((f: any) => ({ name: str(f?.name, 150), id: str(f?.fileId, 100) }))

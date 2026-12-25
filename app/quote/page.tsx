@@ -2,6 +2,7 @@
 
 import ThemeToggle from '@/components/ThemeToggle'
 import { useEffect, useState } from 'react'
+import CouponBox, { type AppliedDiscount } from '@/components/CouponBox'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useOrderStore } from '@/lib/store'
@@ -129,6 +130,7 @@ export default function QuotePage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [coupon, setCoupon] = useState<AppliedDiscount | null>(null)
 
   useEffect(() => {
     if (_hasHydrated && !isValidQuoteData(estimateData)) router.replace('/upload')
@@ -152,6 +154,9 @@ export default function QuotePage() {
   const subtotal     = result.subtotal     ?? result.totalPrice
   const shippingCost = result.shippingCost ?? 0
   const totalPrice   = result.totalPrice
+  const discount     = coupon?.discount ?? 0
+  const payTotal     = Math.round((totalPrice - discount) * 100) / 100
+  const couponPayload = { amount: Math.max(0, totalPrice - shippingCost) }
   const weightG      = result.weightG
   const printDisplay = result.printTimeSec
     ? formatTimeFull(result.printTimeSec)
@@ -195,7 +200,7 @@ export default function QuotePage() {
           volumeCm3: models.reduce((a: number, m: any) => a + (m.meshVolumeCm3 ?? m.originalVolumeCm3 ?? 0), 0),
           weightG, printTimeMin, totalPrice, subtotal,
           priceItems: quote?.items ?? [], expectedDate: quote?.expectedDate ?? '',
-          rush: !!quote?.rushApplied, addons, shippingMethod: isPickup ? 'pickup' : 'postal',
+          rush: !!quote?.rushApplied, addons, shippingMethod: isPickup ? 'pickup' : 'postal', coupon: coupon?.code,
           fileWarnings: [
             ...models.flatMap((m: any) => (m.warnings ?? []).map((w: string) => `${m.name}: ${w}`)),
             ...models.filter((m: any) => !m.driveFileId).map((m: any) => `${m.name}: ไฟล์ยังไม่ถึงร้าน ขอไฟล์จากลูกค้าทาง LINE`),
@@ -366,7 +371,9 @@ export default function QuotePage() {
             {/* Mobile price card */}
             <div className="lg:hidden bg-foreground/[0.03] border border-foreground/10 rounded-3xl p-6 space-y-3">
               <p className="text-base font-medium text-foreground/50">{tr('ยอดรวม (ประมาณการ)', 'Total (estimate)')}</p>
-              <p className="font-header text-5xl tracking-tighter">฿{totalPrice?.toLocaleString()}</p>
+              <p className="font-header text-5xl tracking-tighter">฿{payTotal.toLocaleString()}</p>
+              {discount > 0 && <p className="text-base text-emerald-600">{tr('ส่วนลด', 'Discount')} {coupon?.code} −฿{discount.toLocaleString()}</p>}
+              <CouponBox kind="print" payload={couponPayload} onChange={setCoupon} />
               <div className="space-y-2 pt-3 border-t border-foreground/10 text-base">
                 <div className="flex justify-between text-foreground/50">
                   <span>{tr('ค่างาน', 'Work')}</span><span className="text-foreground font-medium">฿{subtotal?.toLocaleString()}</span>
@@ -428,8 +435,10 @@ export default function QuotePage() {
             <div className="bg-foreground text-background rounded-3xl p-7 shadow-2xl space-y-5">
               <div>
                 <p className="text-sm font-medium text-background/40 mb-3 tracking-wide">{tr('ยอดรวม (ประมาณการ)', 'Total (estimate)')}</p>
-                <p className="font-header text-6xl tracking-tighter leading-none">฿{totalPrice?.toLocaleString()}</p>
+                <p className="font-header text-6xl tracking-tighter leading-none" data-testid="quote-pay-total">฿{payTotal.toLocaleString()}</p>
+                {discount > 0 && <p className="text-base text-emerald-600 mt-2" data-testid="quote-discount">{tr('ส่วนลด', 'Discount')} {coupon?.code} −฿{discount.toLocaleString()}</p>}
               </div>
+              <CouponBox kind="print" dark payload={couponPayload} onChange={setCoupon} />
 
               {/* Cost breakdown with bars — 4px height */}
               <div className="space-y-3 pt-4 border-t border-background/8">
@@ -533,7 +542,7 @@ export default function QuotePage() {
         <div className="flex items-center gap-4 max-w-lg mx-auto">
           <div>
             <p className="text-sm text-foreground/30 mb-0.5">{tr('ยอดรวม', 'Total')}</p>
-            <p className="font-header text-2xl tracking-tighter">฿{totalPrice?.toLocaleString()}</p>
+            <p className="font-header text-2xl tracking-tighter">฿{payTotal.toLocaleString()}</p>
           </div>
           <button onClick={handleSendToLine} aria-label={tr('ส่งใบเสนอราคาเข้า LINE', 'Send quote to LINE')}
             className="w-12 h-12 shrink-0 rounded-2xl border border-emerald-500/40 text-emerald-400 flex items-center justify-center">
