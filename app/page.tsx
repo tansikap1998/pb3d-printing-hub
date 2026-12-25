@@ -216,11 +216,11 @@ export default function Home() {
 
   // Real prints, warm wood tone. The first one is the big tile.
   const SHOWCASE = [
-    { src: "/showcase/showcase_1.webp", th: "นาฬิกาจานเบรก", en: "Brake-disc clock", mat: "PLA · หลายสี", matEn: "PLA · multi-colour" },
-    { src: "/showcase/showcase_2.webp", th: "หมากเก็บ Squid Game", en: "Squid Game gonggi set", mat: "PLA · 6 สี", matEn: "PLA · 6 colours" },
-    { src: "/showcase/showcase_3.webp", th: "ชิ้นส่วนกลไกต่อกัน", en: "Interlocking parts", mat: "PETG", matEn: "PETG" },
-    { src: "/showcase/showcase_4.webp", th: "กล่องอุปกรณ์มีฝา", en: "Enclosure with lid", mat: "PLA ดำ", matEn: "black PLA" },
-    { src: "/showcase/showcase_5.webp", th: "ชิ้นส่วนใส", en: "Clear parts", mat: "PETG ใส", matEn: "clear PETG" },
+    { src: "/showcase/cut_1.webp", th: "นาฬิกาจานเบรก", en: "Brake-disc clock", mat: "PLA · หลายสี", matEn: "PLA · multi-colour" },
+    { src: "/showcase/cut_2.webp", th: "หมากเก็บ Squid Game", en: "Squid Game gonggi set", mat: "PLA · 6 สี", matEn: "PLA · 6 colours" },
+    { src: "/showcase/cut_3.webp", th: "ชิ้นส่วนกลไกต่อกัน", en: "Interlocking parts", mat: "PETG", matEn: "PETG" },
+    { src: "/showcase/cut_4.webp", th: "กล่องอุปกรณ์มีฝา", en: "Enclosure with lid", mat: "PLA ดำ", matEn: "black PLA" },
+    { src: "/showcase/cut_5.webp", th: "ชิ้นส่วนใส", en: "Clear parts", mat: "PETG ใส", matEn: "clear PETG" },
   ]
   const MODEL_LIBRARIES = [
     { name: "Thingiverse", url: "https://www.thingiverse.com" },
@@ -398,7 +398,7 @@ export default function Home() {
           </div>
           
           <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
-            <PromoBanner className="mb-8 max-w-3xl" />
+            <PromoBanner className="mb-8" />
             <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-12 xl:gap-16 items-center">
             <div>
             {/* Status Badge */}
@@ -670,14 +670,13 @@ export default function Home() {
           <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[640px]" data-testid="showcase-grid">
             {SHOWCASE.map((w, i) => (
               <figure key={w.src}
-                className={`group relative overflow-hidden rounded-3xl border border-border bg-neutral-900 ${i === 0 ? "col-span-2 row-span-2 aspect-[4/5] md:aspect-auto" : "aspect-square md:aspect-auto"}`}>
+                className={`group relative overflow-hidden rounded-3xl border border-border bg-muted ${i === 0 ? "col-span-2 row-span-2 aspect-[4/5] md:aspect-auto" : "aspect-square md:aspect-auto"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={w.src} alt={lang === 'TH' ? w.th : w.en} loading="lazy"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-black/70 via-black/25 to-transparent" />
-                <figcaption className="absolute left-4 right-4 top-4 text-white">
+                  className={`absolute inset-0 w-full h-full object-contain transition-transform duration-700 group-hover:scale-105 ${i === 0 ? "p-10 pt-20" : "p-6 pt-14"}`} />
+                <figcaption className="absolute left-4 right-4 top-4">
                   <span className="block font-semibold text-base md:text-lg leading-tight">{lang === 'TH' ? w.th : w.en}</span>
-                  <span className="block text-xs md:text-sm text-white/70">{lang === 'TH' ? w.mat : w.matEn}</span>
+                  <span className="block text-xs md:text-sm text-muted-foreground">{lang === 'TH' ? w.mat : w.matEn}</span>
                 </figcaption>
               </figure>
             ))}
