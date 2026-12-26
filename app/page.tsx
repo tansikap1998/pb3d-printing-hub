@@ -9,6 +9,8 @@ import { translations, Language } from '@/lib/translations'
 import { motion, AnimatePresence } from 'framer-motion'
 import ShopeeProducts from '@/components/ShopeeProducts'
 import PromoBanner from '@/components/PromoBanner'
+import dynamic from 'next/dynamic'
+const HeroModel = dynamic(() => import('@/components/HeroModel'), { ssr: false })
 import { ArrowRight, Globe, Menu, X, Star, Zap, Shield, Clock, Package, ExternalLink } from 'lucide-react'
 
 // Particle Background
@@ -213,17 +215,14 @@ export default function Home() {
   const MATERIALS = SHOWN
   const selectedMaterial = SHOWN.find(m => m.id === selectedMat) || SHOWN[0] || MATERIALS[0]
 
-  const showcaseImages = [
-    "/showcase/showcase_1.webp",
-    "/showcase/showcase_2.webp",
-    "/showcase/showcase_3.webp",
-    "/showcase/showcase_4.webp",
-    "/showcase/showcase_5.webp",
-    "/showcase/showcase_6.png",
-    "/showcase/showcase_7.png",
-    "/showcase/showcase_8.png",
+  // Real prints, warm wood tone. The first one is the big tile.
+  const SHOWCASE = [
+    { src: "/showcase/cut_1.webp", th: "นาฬิกาจานเบรก", en: "Brake-disc clock", mat: "PLA · หลายสี", matEn: "PLA · multi-colour" },
+    { src: "/showcase/cut_2.webp", th: "หมากเก็บ Squid Game", en: "Squid Game gonggi set", mat: "PLA · 6 สี", matEn: "PLA · 6 colours" },
+    { src: "/showcase/cut_3.webp", th: "ชิ้นส่วนกลไกต่อกัน", en: "Interlocking parts", mat: "PETG", matEn: "PETG" },
+    { src: "/showcase/cut_4.webp", th: "กล่องอุปกรณ์มีฝา", en: "Enclosure with lid", mat: "PLA ดำ", matEn: "black PLA" },
+    { src: "/showcase/cut_5.webp", th: "ชิ้นส่วนใส", en: "Clear parts", mat: "PETG ใส", matEn: "clear PETG" },
   ]
-
   const MODEL_LIBRARIES = [
     { name: "Thingiverse", url: "https://www.thingiverse.com" },
     { name: "Printables", url: "https://www.printables.com" },
@@ -259,6 +258,12 @@ export default function Home() {
             <a href="#showcase" className="text-base text-muted-foreground hover:text-foreground transition-colors">
               {lang === 'TH' ? 'ผลงาน' : 'Showcase'}
             </a>
+            <Link href="/shop" data-testid="nav-shop" className="text-base text-muted-foreground hover:text-foreground transition-colors">
+              {lang === 'TH' ? 'สินค้า' : 'Shop'}
+            </Link>
+            <Link href="/track" data-testid="cta-track" className="text-base text-muted-foreground hover:text-foreground transition-colors">
+              {lang === 'TH' ? 'เช็กสถานะงาน' : 'Track order'}
+            </Link>
             <button 
               onClick={() => setLang(lang === 'TH' ? 'EN' : 'TH')}
               className="flex items-center gap-2 text-base text-muted-foreground hover:text-foreground transition-colors"
@@ -311,6 +316,8 @@ export default function Home() {
                 <a href="#how-it-works" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.howItWorks}</a>
                 <a href="#materials" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{t.nav.materials}</a>
                 <a href="#showcase" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'ผลงาน' : 'Showcase'}</a>
+                <Link href="/shop" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'สินค้า' : 'Shop'}</Link>
+                <Link href="/track" onClick={() => setIsMenuOpen(false)} className="block text-base py-2 text-muted-foreground hover:text-foreground">{lang === 'TH' ? 'เช็กสถานะงาน' : 'Track order'}</Link>
                 <button onClick={() => { setLang(lang === 'TH' ? 'EN' : 'TH'); setIsMenuOpen(false); }} className="flex items-center gap-2 text-base py-2 text-muted-foreground">
                   <Globe className="w-4 h-4" />
                   {lang === 'TH' ? 'Switch to English' : 'เปลี่ยนเป็นภาษาไทย'}
@@ -400,32 +407,18 @@ export default function Home() {
           </div>
           
           <div className="relative z-10 max-w-7xl mx-auto px-6 w-full">
-            <PromoBanner className="mb-8 max-w-3xl" />
-            {/* Status Badge */}
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-              className="flex items-center gap-3 mb-8"
-            >
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-success/10 border border-success/20">
-                <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
-                <span className="text-sm font-medium text-success">{lang === 'TH' ? 'เปิดรับงาน' : 'Online'}</span>
-              </div>
-              <span className="text-base text-muted-foreground">{lang === 'TH' ? 'จัดส่งภายใน 48 ชม.' : 'Ships in 48 hours'}</span>
-            </motion.div>
-
-            {/* Main Headline */}
+            <PromoBanner compact className="mb-10" />
+            <div className="grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] gap-12 xl:gap-16 items-center">
+            <div>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              className="mb-8"
+              transition={{ duration: 0.5 }}
             >
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold tracking-tight leading-[1.1] mb-6 text-balance">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-[3.6rem] xl:text-7xl font-semibold tracking-tight leading-[1.15] mb-6 text-balance lg:[&>span]:whitespace-nowrap">
                 {lang === 'TH' ? (
                   <>
-                    เปลี่ยนไอเดียของคุณ
+                    <span>เปลี่ยนไอเดียของคุณ</span>
                     <br />
                     <span className="text-muted-foreground">ให้เป็นจริง</span>
                   </>
@@ -437,60 +430,47 @@ export default function Home() {
                   </>
                 )}
               </h1>
-              <p className="text-xl md:text-xl text-muted-foreground max-w-2xl leading-relaxed">
-                {t.hero.desc}
+              <p className="text-xl text-muted-foreground max-w-xl leading-relaxed">
+                {lang === 'TH'
+                  ? 'อัปโหลดไฟล์ 3D รู้ราคาทันที ร้านตรวจไฟล์ให้ทุกงาน พิมพ์และส่งภายใน 48 ชม.'
+                  : 'Upload a 3D file and see the price now. We check every file, then print and ship within 48 hours.'}
               </p>
             </motion.div>
 
-            {/* CTA Buttons */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="flex flex-col sm:flex-row gap-4 mb-16"
+              transition={{ duration: 0.5, delay: 0.15 }}
+              className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4"
             >
-              <Link 
+              <Link
                 href="/upload"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-foreground text-background rounded-xl font-medium text-xl hover:opacity-90 transition-all glow"
+                className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-foreground text-background rounded-xl font-medium text-lg hover:opacity-90 transition-all"
               >
                 {t.hero.cta}
                 <ArrowRight className="w-5 h-5" />
               </Link>
-              <button 
-                onClick={() => setShowFindFiles(true)}
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors"
-              >
-                {t.hero.ctaSearch}
-              </button>
-              <Link href="/no-file" data-testid="cta-no-file"
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 border border-border rounded-xl font-medium text-xl hover:bg-muted transition-colors">
-                {lang === 'TH' ? 'ไม่มีไฟล์ 3D' : 'No 3D file?'}
+              <Link href="/no-file" data-testid="cta-no-file" className="text-lg text-muted-foreground hover:text-foreground underline-offset-4 hover:underline">
+                {lang === 'TH' ? 'ไม่มีไฟล์ 3D?' : 'No 3D file?'}
               </Link>
             </motion.div>
-            <p className="-mt-12 mb-16 text-base text-muted-foreground">
-              {lang === 'TH' ? 'สั่งไปแล้ว?' : 'Already ordered?'} <Link href="/track" className="underline hover:text-foreground" data-testid="cta-track">{lang === 'TH' ? 'เช็กสถานะงาน' : 'Track your order'}</Link>
-            </p>
+            </div>
+            <HeroModel lang={lang} />
+            </div>
+          </div>
+        </section>
 
-            {/* Trust Stats */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="grid grid-cols-3 gap-4 max-w-xl"
-            >
-              <div className="text-center p-4 rounded-xl bg-card border border-border">
-                <div className="text-2xl md:text-3xl font-semibold mb-1">4.9</div>
-                <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'คะแนนรีวิว' : 'Rating'}</div>
-              </div>
-              <div className="text-center p-4 rounded-xl bg-card border border-border">
-                <div className="text-2xl md:text-3xl font-semibold mb-1">5+</div>
-                <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'ปีประสบการณ์' : 'Years'}</div>
-              </div>
-              <div className="text-center p-4 rounded-xl bg-card border border-border">
-                <div className="text-2xl md:text-3xl font-semibold mb-1">1K+</div>
-                <div className="text-sm text-muted-foreground">{lang === 'TH' ? 'ลูกค้า' : 'Clients'}</div>
-              </div>
-            </motion.div>
+        {/* Trust stats, one quiet line */}
+        <section className="px-6 -mt-8 pb-8">
+          <div className="max-w-7xl mx-auto flex flex-wrap gap-x-12 gap-y-4 border-t border-border pt-8 text-muted-foreground" data-testid="trust-stats">
+            {[
+              ['4.9', lang === 'TH' ? 'คะแนนรีวิว' : 'rating'],
+              ['5+', lang === 'TH' ? 'ปีประสบการณ์' : 'years'],
+              ['1K+', lang === 'TH' ? 'ลูกค้า' : 'clients'],
+              ['48 ชม.', lang === 'TH' ? 'พิมพ์และจัดส่ง' : 'to print and ship'],
+            ].map(([n, l]) => (
+              <p key={l} className="text-base"><span className="text-2xl font-semibold text-foreground mr-2">{lang === 'TH' ? n : n.replace(' ชม.', 'h')}</span>{l}</p>
+            ))}
           </div>
         </section>
 
@@ -664,24 +644,20 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="w-full overflow-hidden py-8">
-            <div className="flex animate-marquee">
-              {[...showcaseImages, ...showcaseImages, ...showcaseImages].map((img, i) => (
-                <div key={i} className="flex-shrink-0 px-3">
-                  <div className="h-[300px] md:h-[400px] w-[400px] md:w-[500px] rounded-2xl overflow-hidden bg-card border border-border group">
-                    <img 
-                      src={img} 
-                      alt={`PB3D Showcase ${(i % showcaseImages.length) + 1}`}
-                      className="w-full h-full object-cover grayscale group-hover:grayscale-0 scale-105 group-hover:scale-100 transition-all duration-700"
-                      onError={(e) => { 
-                        const target = e.target as HTMLImageElement
-                        target.style.display = 'none' 
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="max-w-7xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 md:grid-rows-2 gap-4 md:h-[640px]" data-testid="showcase-grid">
+            {SHOWCASE.map((w, i) => (
+              <figure key={w.src}
+                className={`group relative overflow-hidden rounded-3xl border border-foreground/10 bg-gradient-to-b from-foreground/[0.02] to-foreground/[0.06] backdrop-blur-xl ${i === 0 ? "col-span-2 row-span-2 aspect-[4/5] md:aspect-auto" : "aspect-square md:aspect-auto"}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(210,220,235,0.16),transparent_62%)] opacity-70 group-hover:opacity-100 transition-opacity duration-700" />
+                <img src={w.src} alt={lang === 'TH' ? w.th : w.en} loading="lazy"
+                  className={`absolute inset-0 w-full h-full object-contain drop-shadow-[0_20px_25px_rgba(0,0,0,0.35)] transition-transform duration-700 group-hover:scale-105 group-hover:-translate-y-1 ${i === 0 ? "p-10 pt-20" : "p-6 pt-14"}`} />
+                <figcaption className="absolute left-4 right-4 top-4">
+                  <span className="block font-semibold text-base md:text-lg leading-tight">{lang === 'TH' ? w.th : w.en}</span>
+                  <span className="block text-xs md:text-sm text-muted-foreground">{lang === 'TH' ? w.mat : w.matEn}</span>
+                </figcaption>
+              </figure>
+            ))}
           </div>
         </section>
 

@@ -12,7 +12,7 @@ const until = (iso: string, lang: string) => {
 }
 
 /** Promotions the shop chose to show: the code with a copy button. */
-export default function PromoBanner({ className = "" }: { className?: string }) {
+export default function PromoBanner({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const { tr, lang } = useLang()
   const [list, setList] = useState<PublicCoupon[]>([])
   const [names, setNames] = useState<Record<string, string>>({})
@@ -37,6 +37,24 @@ export default function PromoBanner({ className = "" }: { className?: string }) 
     try { await navigator.clipboard.writeText(code) } catch {}
     setCopied(code); setTimeout(() => setCopied(""), 2500)
   }
+  if (compact) return (
+    <div className={`space-y-2 ${className}`} data-testid="promo-banner">
+      {list.map(c => (
+        <div key={c.code} className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-2xl sm:rounded-full border border-foreground/10 bg-foreground/[0.03] backdrop-blur-xl px-4 py-2 text-sm">
+          <TicketPercent size={15} className="text-emerald-500 shrink-0" />
+          <span>{lang === "EN" ? couponSummaryEn(c) : couponSummary(c)} {tr("ใส่โค้ด", "with code")}</span>
+          <button type="button" onClick={() => copy(c.code)} data-testid="promo-copy" title={tr("คัดลอกโค้ด", "Copy code")}
+            className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-emerald-500/60 px-2 py-0.5 font-mono font-semibold tracking-wider hover:bg-emerald-500/10">
+            {c.code}{copied === c.code ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+          </button>
+          <span className="text-muted-foreground">
+            {copied === c.code ? <span role="status" className="text-emerald-600">{tr("คัดลอกแล้ว", "Copied")}</span>
+              : <>{tr("ถึง", "until")} {until(c.expiresAt, lang).replace(/\s?\d{1,2}:\d{2}$/, "")}{c.excludeItemIds.length > 0 && ` · ${tr("ยกเว้นบางรายการ", "some items excluded")}`}</>}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
   return (
     <div className={`space-y-3 ${className}`} data-testid="promo-banner">
       {list.map(c => {
